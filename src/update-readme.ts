@@ -75,7 +75,11 @@ function getItemLabel(config: FeedConfig, count: number): string {
   return `${count} articles`;
 }
 
-function generateTable(feeds: FeedInfo[]): string {
+function tableRow(...cells: string[]): string {
+  return `| ${cells.map((cell) => cell.replaceAll("|", "\\|")).join(" | ")} |`;
+}
+
+export function generateTable(feeds: FeedInfo[]): string {
   const blogs = feeds.filter(
     (f) =>
       f.config.parserMode !== "github-releases" &&
@@ -100,7 +104,7 @@ function generateTable(feeds: FeedInfo[]): string {
       const source = `[${f.config.feed.title}](${getSourceUrl(f.config)})`;
       const subscribe = `[Subscribe](https://raw.githubusercontent.com/${REPO}/main/feeds/${f.name}.xml)`;
       const status = `✅ ${getItemLabel(f.config, f.itemCount)}`;
-      lines.push(`| ${source} | ${subscribe} | ${status} |`);
+      lines.push(tableRow(source, subscribe, status));
     }
     lines.push("");
   }
@@ -113,7 +117,7 @@ function generateTable(feeds: FeedInfo[]): string {
       const source = `[${f.config.feed.title}](${getSourceUrl(f.config)})`;
       const feedUrl = f.config.rssExtraction?.feedUrl || "#";
       const subscribe = `[Subscribe](${feedUrl})`;
-      lines.push(`| ${source} | ${subscribe} | ✅ native RSS |`);
+      lines.push(tableRow(source, subscribe, "✅ native RSS"));
     }
     lines.push("");
   }
@@ -126,7 +130,7 @@ function generateTable(feeds: FeedInfo[]): string {
       const source = `[${getSourceLabel(f.config)}](${getSourceUrl(f.config)})`;
       const subscribe = `[Subscribe](https://raw.githubusercontent.com/${REPO}/main/feeds/${f.name}.xml)`;
       const status = `✅ ${getItemLabel(f.config, f.itemCount)}`;
-      lines.push(`| ${source} | ${subscribe} | ${status} |`);
+      lines.push(tableRow(source, subscribe, status));
     }
     lines.push("");
   }
@@ -139,7 +143,7 @@ function generateTable(feeds: FeedInfo[]): string {
       const source = `[${f.config.feed.title}](${getSourceUrl(f.config)})`;
       const subscribe = `[Subscribe](https://raw.githubusercontent.com/${REPO}/main/feeds/${f.name}.xml)`;
       const status = `✅ ${getItemLabel(f.config, f.itemCount)}`;
-      lines.push(`| ${source} | ${subscribe} | ${status} |`);
+      lines.push(tableRow(source, subscribe, status));
     }
     lines.push("");
   }
@@ -180,4 +184,4 @@ function main() {
   console.log("✅ README.md updated");
 }
 
-main();
+if (import.meta.main) main();
