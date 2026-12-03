@@ -4,11 +4,857 @@
         <title>OpenClaw Releases</title>
         <link>https://github.com/openclaw/openclaw/releases</link>
         <description>GitHub releases for OpenClaw - AI assistant framework</description>
-        <lastBuildDate>Wed, 02 Dec 2026 05:55:13 GMT</lastBuildDate>
+        <lastBuildDate>Wed, 02 Dec 2026 15:33:33 GMT</lastBuildDate>
         <docs>https://validator.w3.org/feed/docs/rss2.html</docs>
         <generator>ai-rss-feeds (https://github.com/leontloveless/ai-rss-feeds)</generator>
         <language>en</language>
         <atom:link href="https://raw.githubusercontent.com/leontloveless/ai-rss-feeds/main/feeds/openclaw-releases.xml" rel="self" type="application/rss+xml"/>
+        <item>
+            <title><![CDATA[openclaw 2026.12.1-beta.4]]></title>
+            <link>https://github.com/openclaw/openclaw/releases/tag/v2026.12.1-beta.4</link>
+            <guid>https://github.com/openclaw/openclaw/releases/tag/v2026.12.1-beta.4</guid>
+            <pubDate>Wed, 02 Dec 2026 15:33:33 GMT</pubDate>
+            <description><![CDATA[<h2>2026.12.1-beta.4</h2>
+<h3>Highlights</h3>
+<ul>
+<li><strong>Gateway restarts and reconnects:</strong> Accepted messages stay queued across graceful restarts, retry notices warn when earlier work may already have run, and channel turns can continue after a scheduled account reconnect. (#204848, #208406, #208736) Thanks @obviyus and @freeqaz-openai.</li>
+<li><strong>Readable chat history:</strong> An oversized message no longer makes the rest of a session or its incognito artifacts unreadable, and forks of long chats keep searchable history. (#203444, #209095, #205671) Related #203439, #174730 Thanks @RomneyDa, @potterdigital, @vincentkoc, @daniel-lxs, and @hannesrudolph.</li>
+<li><strong>Safer updates for service installs:</strong> Root updates preserve the service account’s state, and a working core update can finish while a failed plugin update remains available to retry. (#209068, #209205) Thanks @obviyus.</li>
+<li><strong>Reliable one-shot automations:</strong> Retries survive pause, resume, and interrupted manual runs, and wait for the provider’s rate-limit reset, with retry times visible in the CLI. (#209426, #209215, #209234, #209107, #207091, #209117) Thanks @daniel-lxs, @vincentkoc, and @obviyus.</li>
+</ul>
+<h3>Changes</h3>
+<ul>
+<li><p><strong>GBrain:</strong> The bundled GBrain adapter is no longer included. If you use GBrain, connect it as a generic MCP server instead. OpenClaw Knowledge is unaffected. (#207922) Thanks @vincentkoc.</p>
+</li>
+<li><p><strong>Model picker:</strong> Drag providers into your preferred order, including in WebKit. (#208742, #208768) Thanks @daniel-lxs.</p>
+</li>
+<li><p><strong>Plugins and exports:</strong> Gateway plugins can read the verified caller identity, and automatic session exports can identify their local sources. (#204563, #204558) Thanks @vincentkoc.</p>
+</li>
+<li><p><strong>Doctor:</strong> <code>openclaw doctor --fix</code> can report when startup repairs have nothing to do. (#206246) Thanks @fuller-stack-dev.</p>
+</li>
+<li><p><strong>Subagent handoffs:</strong> After reporting child results, the parent no longer starts a hidden follow-up to check the original assignment. (#209195) Thanks @obviyus.</p>
+</li>
+</ul>
+<h3>Fixes</h3>
+<ul>
+<li><p><strong>OpenShell workspaces:</strong> Preserve host files and saves when syncing sandbox changes, and leave interrupted mirror copies out of workspace sync. (#209397, #209123, #208701) Related #131209 Thanks @daniel-lxs and @shakkernerd.</p>
+</li>
+<li><p><strong>Conversation boundaries:</strong> Keep Telegram topics out of Home history and Claude’s injected context out of chat, don’t deliver images the agent only inspected on a silent turn, and keep tool output bounded without stripping its untrusted-content marker. (#208778, #207234, #204647, #204639, #207101) Thanks @RomneyDa, @daniel-lxs, @vyctorbrzezowski, @brandon-julio-t, and @obviyus.</p>
+</li>
+<li><p><strong>Agent data:</strong> Preserve the paths recorded for retired agents, warn when a held store must be restored before deletion, and allow retirement of registered agents removed from config. (#207438, #207290, #207257) Related #205927 Thanks @RomneyDa, @obviyus, and @beru-ant-king.</p>
+</li>
+<li><p><strong>Database and Doctor:</strong> Keep the startup database lock, let maintenance finish on PostgreSQL, and skip unnecessary schema repair or plugin registry writes. (#208920, #208889, #206694, #206485, #206195) Related #208831 Thanks @arifrhm, @obviyus, @daniel-lxs, @gasgangrene, and @fuller-stack-dev.</p>
+</li>
+<li><p><strong>Approvals and Beam:</strong> Preserve paired-device approvals and unrelated standing grants, and keep publisher handoffs and automatic mirrors tied to the authorized person and source. (#208451, #207984, #204570, #204568) Thanks @daniel-lxs, @vyctorbrzezowski, and @vincentkoc.</p>
+</li>
+<li><p><strong>Branches and chat order:</strong> Keep rewind working after switching branches, restore compaction counts without stale warnings, and keep handoffs and resumed activity in order. (#208684, #207046, #204179, #206857, #203929) Related #204060 Thanks @daniel-lxs, @qijiale1, @ivankuznetsov, @vincentkoc, and @vyctorbrzezowski.</p>
+</li>
+<li><p><strong>Background work:</strong> Deliver child results to archived chats and worker-hosted parents, settle requester batches even during child delivery, and surface full notification queues instead of silently losing delivery. Gateway-backed <code>agent --json</code> waits for follow-ups after a turn yields. (#208799, #206132, #204751, #208411, #208755) Related #208941, #204649, #206751 Thanks @vincentkoc, @jaxonparrott, @ederign, @obviyus, and @jaimeehenry.</p>
+</li>
+<li><p><strong>Chat delivery and drafts:</strong> Show confirmed attachment sends, preserve unsent drafts when another client sends, and release channel callbacks after failed queued retries without suggesting duplicate sends. (#205932, #206413, #205988, #208672) Thanks @RaphLorr, @obviyus, @vyctorbrzezowski, @freeqaz-openai, and @daniel-lxs.</p>
+</li>
+<li><p><strong>Chat files and formatting:</strong> Explain oversized video failures, preserve filenames for APKs, JARs, and XPIs, and open the original upload from file search. Restore the Latest shortcut after a reply jump and render short streamed code and image alt text correctly. (#203930, #207487, #208498, #205493, #205414, #196196) Related #207456, #196194 Thanks @vyctorbrzezowski, @obviyus, @Metatron2k2, @vincentkoc, and @Chr0mium24.</p>
+</li>
+<li><p><strong>Matrix and WhatsApp:</strong> Restore Matrix progress previews for message-tool replies; honor WhatsApp’s no-quote setting, preserve code-table spacing, report voice-note captions, and name the account before logout. (#203025, #208745, #205381, #205327, #208442) Related #203006 Thanks @ericcurtin, @obviyus, @imshirka, @daniel-lxs, @vincentkoc, and @vyctorbrzezowski.</p>
+</li>
+<li><p><strong>Channel formatting and typing:</strong> Preserve Discord table labels, avoid quoting lone batched replies, show typing during supported subagent waits, and retain Telegram list numbering and Signal inline-code spacing. (#205328, #208923, #207501, #207483, #204343, #205359) Thanks @vincentkoc, @daniel-lxs, @obviyus, and @VACInc.</p>
+</li>
+<li><p><strong>Linux Quick Chat:</strong> Stop the intended reply even across reconnects, keep drafts bound to their original agent, identify who answered a recovered reply, and preserve keyboard focus during setup. (#209101, #208977, #208815, #208681, #208515, #208647, #206889) Thanks @RomneyDa, @daniel-lxs, and @vincentkoc.</p>
+</li>
+<li><p><strong>Mobile:</strong> Recover from Android WebSocket bursts, make the sidebar reachable by swipe, explain mic denial in Talk, and preserve contact display names and Unicode attachment names. iOS keeps approval confirmations visible. (#194424, #208037, #206609, #195976, #205718, #209115) Related #206767, #206076, #195966 Thanks @jason-allen-oneal, @Solvely-Colin, @daniel-lxs, @adamamzalag, @anmol0b, @vincentkoc, and @saariuslystoned.</p>
+</li>
+<li><p><strong>Apple apps:</strong> Keep repeated messages in older chat history, keep dictation recording when switching apps, preserve Up-arrow behavior in multiline drafts, search the focused browser tab, and release profile connections when chat windows close. (#205508, #204107, #205434, #203873, #206913) Thanks @RomneyDa, @vincentkoc, @jacobtomlinson, @vyctorbrzezowski, and @daniel-lxs.</p>
+</li>
+<li><p><strong>Browser:</strong> Open the requested browser after an uncertain approval and keep the user’s color scheme on extension relays. New managed browser profiles open with a window on macOS without waiting for a login-keychain prompt; existing profiles keep their current keychain. (#193911, #208555, #208814) Thanks @jorge-monalee, @obviyus, and @vyctorbrzezowski.</p>
+</li>
+<li><p><strong>Dashboard and settings:</strong> Keep dashboard widgets where you place them and make keyboard moves visible while saving. Preserve the selected Cloud repository, open the selected worker profile, show installed plugins in Customize, and make it possible to return from a standalone question to the chat. (#207112, #207137, #208521, #208089, #205401, #209160) Related #205392, #208876 Thanks @vyctorbrzezowski, @TheAngryPit, @obviyus, and @chutovkatest.</p>
+</li>
+<li><p><strong>Chat and agent navigation:</strong> Open a new session without waiting for cached sidebar rows, show role choices when Custodian replies, complete mentions cleanly, preserve rename drafts during IME composition, and keep sidebar choices during startup and recovery. (#204929, #203731, #205326, #200515, #205170, #207967) Related #204923, #200034 Thanks @RomneyDa, @daniel-lxs, @vyctorbrzezowski, @vincentkoc, @Yuaneen, and @Alix-007.</p>
+</li>
+<li><p><strong>Access and sign-in:</strong> Open the requesting chat from Inbox approvals, keep empty approval history visible during refresh, and leave account listing alone when chat lacks read access. OpenClaw ID keeps your theme and doesn’t discard someone else’s pending sign-in. (#206342, #207416, #208052, #208913, #207601) Thanks @RomneyDa, @obviyus, @vyctorbrzezowski, @jalehman, @etzelm, and @joshavant.</p>
+</li>
+<li><p><strong>Model selection:</strong> Keep usable models and providers visible when another catalog fails, keep explicitly selected Gemini CLI models available, show the selected model when switching chats, and restore the session’s default model with <code>/default</code>. (#208961, #208883, #208653, #203971, #209531) Thanks @RomneyDa, @obviyus, @VACInc, @vyctorbrzezowski, and @vincentkoc.</p>
+</li>
+<li><p><strong>Agent routing:</strong> Apply the session owner’s role to utility models, name missing credentials that block goals, and let new turns take priority over background context maintenance. (#206962, #207070, #209364, #176964) Related #176944 Thanks @obviyus, @freeqaz-openai, @Marvinthebored, and @Peetiegonzalez.</p>
+</li>
+<li><p><strong>Claude and fallback:</strong> Avoid replaying rejected thinking, keep long Bedrock Claude chats working, make the model in Claude CLI prompts reusable, suppress duplicate thinking summaries and needless recaching, and let fallback models finish after a GitHub read or search. (#208713, #208704, #208999, #204918, #209486, #206858) Related #208676, #208675, #208904, #204256, #206856 Thanks @daniel-lxs, @michaeljgood71, @obviyus, @anyech, @shu-chen-dot-ca, @noelillinger, and @stealthybear.</p>
+</li>
+<li><p><strong>Codex:</strong> Retain silent command results without duplicates, return actual browser call results, explain workspace sandbox failures, and keep saved models on read-only routes. Refresh the catalog when the account changes rather than on every request, and list skills by name when they can be loaded on demand. (#208299, #209204, #209017, #206753, #206995, #207089, #206994) Related #209202 Thanks @RomneyDa, @daniel-lxs, @brandon-julio-t, @obviyus, and @freeqaz-openai.</p>
+</li>
+<li><p><strong>Ollama and local models:</strong> Don’t select unavailable Ollama cloud models while signed out; keep images after downloading Gemma 4, send numeric reasoning effort to vLLM for DeepSeek V4, honor allowed ClawRouter speeds on fallback, and retain model aliases on image-generation retries. (#208971, #209232, #208865, #208821, #208830, #209058) Thanks @RomneyDa, @daniel-lxs, @leapdragon, @obviyus, and @vyctorbrzezowski.</p>
+</li>
+<li><p><strong>Voice:</strong> Keep OpenAI transcription on its pinned key, honor per-model Deepgram options, explain why a file was skipped, and retain the correct number of PCM samples. (#209108, #209176, #206710, #205237) Related #206553 Thanks @RomneyDa, @daniel-lxs, @anmol0b, and @vincentkoc.</p>
+</li>
+<li><p><strong>ACP and CLI:</strong> Resume channel-delivered ACP prompts after reconnect and stop the original turn when the editor bridge reconnects. Retain final command output after an interrupted poll and keep unsent side questions in the TUI editor. (#208693, #208662, #209321, #209305) Thanks @RomneyDa and @daniel-lxs.</p>
+</li>
+<li><p><strong>Setup and feedback:</strong> Explain where to sign in for scheduled Claude jobs, persist Talk activity times, connect Android to pinned Gateways without scanning all system certificates, and show compaction notices before a chat turn starts. (#206699, #207876, #208425, #204617) Related #206692, #204564 Thanks @RomneyDa, @Marvinthebored, @obviyus, @daniel-lxs, and @8bitsforge.</p>
+</li>
+<li><p><strong>Update recovery:</strong> Restore the previous channel after failure, preserve update preparation ownership and the serving install during plugin maintenance, remove rejected Git worktrees, settle failed recovery records, and acknowledge updates when the Gateway is ready. (#208628, #208912, #208794, #208776, #207139, #207040, #207819) Thanks @obviyus and @vincentkoc.</p>
+</li>
+<li><p><strong>Installed services:</strong> Keep container commands from rolling back host updates, leave Slack running after a failed plugin update, recover interrupted pnpm updates, exit cleanly on rejected Gateway arguments, and refresh private Gateways after updates without losing the installed CLI during Node repair. (#208271, #208316, #208068, #205849, #209217, #209134, #208981) Thanks @RomneyDa and @daniel-lxs.</p>
+</li>
+<li><p><strong>Service and Git updates:</strong> Print manual commands under the correct service account when needed, preserve failure causes and acknowledged run IDs, activate plugins installed during startup, and avoid rolling back healthy Git installs or dropping Git-installed plugins. (#208908, #207085, #209472, #206562, #204342, #204344, #204189) Related #204192, #204145, #204156 Thanks @RomneyDa, @obviyus, @vincentkoc, @daniel-lxs, @hannesrudolph, and @XSY-28.</p>
+</li>
+<li><p><strong>Installation and maintenance:</strong> Repair nodes that can’t auto-update, respect launcher ownership during root maintenance, keep npm packages within the updater’s limits, and spend less time waiting on Doctor during Docker recreation and repeated repairs. (#208378, #206026, #208360, #207200, #205768) Related #208295 Thanks @daniel-lxs, @obviyus, and @fuller-stack-dev.</p>
+</li>
+<li><p><strong>Doctor guidance:</strong> Explain how to recover if automatic config repair fails, honor Skill Workshop disablement, keep full timings in update reports, and avoid scanning the entire agent database during offline schema repair. (#204518, #205395, #206290, #205977) Related #204504, #205371 Thanks @Anurag-5ingh, @JayPokale, @marcospgp, @fuller-stack-dev, and @obviyus.</p>
+</li>
+<li><p><strong>Worktrees:</strong> Finish cleanup and restoration for large repositories without logging tracked filenames, skip missing source repositories, preserve the group’s checkout choice, prefer <code>origin</code> when branch names are shared, and keep workspace Git imports off the Gateway’s main thread. (#208775, #208674, #208076, #207422, #206502, #204336) Related #208632, #207419, #206331 Authored by @steipete. Thanks @obviyus, @garrytan, @daniel-lxs, @vyctorbrzezowski, @VIOLETee0, and @alexph-dev.</p>
+</li>
+<li><p><strong>Skills and MCP:</strong> Refresh the Gateway after reinstalling the same skill version, install local skills from the current or parent directory, keep automatic Skill Workshop cleanup working inside model harnesses, and explain OAuth client-registration failures on MCP login. (#209222, #208598, #209496, #206910) Thanks @daniel-lxs and @vincentkoc.</p>
+</li>
+<li><p><strong>Memory and Knowledge:</strong> Skip startup size scans for unindexed sessions, show the installed Memory engine, let Logbook pause capture during analysis, and honor the configured system agent for explicitly owned Knowledge. (#209073, #205394, #208009, #208454) Related #205250 Thanks @daniel-lxs, @yy19971996, @digitalfrost84, and @vyctorbrzezowski.</p>
+</li>
+<li><p><strong>Dictation:</strong> Finish dictation as soon as transcription drains instead of making you wait for the recording deadline. (#209537) Thanks @hannesrudolph.</p>
+</li>
+<li><p><strong>Stop and Talk:</strong> Let Stop end manual compaction, and keep accepted agent work running after Gateway or Control UI Talk ends or disconnects. (#208646, #206321) Thanks @RomneyDa, @obviyus, @Marvinthebored, and @Peetiegonzalez.</p>
+</li>
+<li><p><strong>Agent recovery:</strong> Continue on a backup model after a rate limit once tools finish, and keep a resumed task running when another completion arrives. (#208714, #209518) Thanks @RomneyDa, @VACInc, and @vincentkoc.</p>
+</li>
+<li><p><strong>Telegram scheduled posts:</strong> Honor the bound destination for scheduled posts. (#208400) Thanks @daniel-lxs.</p>
+</li>
+</ul>
+<h3>Complete contribution record</h3>
+<p>This audited record covers the complete v2026.12.1-beta.3..d36b9c4c58f1e68998c4ae951401df0749af818c history: 314 in-range PRs + 0 retained seed-only PRs = 314 unique PRs. The generation manifest also supplies direct commits as editorial input; the grouped notes above prioritize user impact.</p>
+<h4>Pull requests</h4>
+<ul>
+<li><strong>PR #209068</strong> Thanks @obviyus.</li>
+<li><strong>PR #209195</strong> Thanks @obviyus.</li>
+<li><strong>PR #208908</strong> Thanks @obviyus.</li>
+<li><strong>PR #209205</strong> Thanks @obviyus.</li>
+<li><strong>PR #209472</strong> Thanks @obviyus.</li>
+<li><strong>PR #207085</strong> Thanks @vincentkoc.</li>
+<li><strong>PR #208920</strong> Thanks @arifrhm and @obviyus.</li>
+<li><strong>PR #207924</strong> Related #207922. Thanks @vincentkoc.</li>
+<li><strong>PR #204668</strong> Related #204659. Thanks @vincentkoc.</li>
+<li><strong>PR #203929</strong> Thanks @vyctorbrzezowski.</li>
+<li><strong>PR #205216</strong> Thanks @vincentkoc.</li>
+<li><strong>PR #205381</strong> Thanks @vincentkoc.</li>
+<li><strong>PR #205662</strong> Thanks @vincentkoc.</li>
+<li><strong>PR #205493</strong> Thanks @vincentkoc.</li>
+<li><strong>PR #206172</strong> Thanks @vincentkoc.</li>
+<li><strong>PR #206195</strong> Thanks @fuller-stack-dev.</li>
+<li><strong>PR #204518</strong> Related #204504. Thanks @Anurag-5ingh.</li>
+<li><strong>PR #200515</strong> Related #200034. Thanks @Yuaneen and @Alix-007.</li>
+<li><strong>PR #206857</strong> Thanks @vincentkoc.</li>
+<li><strong>PR #205394</strong> Related #205250. Thanks @yy19971996, @daniel-lxs, and @digitalfrost84.</li>
+<li><strong>PR #206246</strong> Thanks @fuller-stack-dev.</li>
+<li><strong>PR #206485</strong> Thanks @fuller-stack-dev.</li>
+<li><strong>PR #206694</strong> Thanks @fuller-stack-dev.</li>
+<li><strong>PR #155446</strong> Authored by @steipete.</li>
+<li><strong>PR #207416</strong> Thanks @vyctorbrzezowski.</li>
+<li><strong>PR #207483</strong> Thanks @obviyus.</li>
+<li><strong>PR #157271</strong> Related #157253. Thanks @obviyus.</li>
+<li><strong>PR #207501</strong> Thanks @obviyus.</li>
+<li><strong>PR #69963</strong> Thanks @pashpashpash.</li>
+<li><strong>PR #207487</strong> Related #207456. Thanks @obviyus and @Metatron2k2.</li>
+<li><strong>PR #208411</strong> Related #206751. Thanks @obviyus and @jaimeehenry.</li>
+<li><strong>PR #197725</strong> Thanks @obviyus.</li>
+<li><strong>PR #197692</strong> Thanks @obviyus.</li>
+<li><strong>PR #208451</strong> Thanks @daniel-lxs.</li>
+<li><strong>PR #208672</strong> Thanks @daniel-lxs.</li>
+<li><strong>PR #208755</strong> Thanks @obviyus.</li>
+<li><strong>PR #208971</strong> Thanks @daniel-lxs.</li>
+<li><strong>PR #209232</strong> Thanks @daniel-lxs.</li>
+<li><strong>PR #206753</strong> Thanks @freeqaz-openai.</li>
+<li><strong>PR #209115</strong> Thanks @vincentkoc.</li>
+<li><strong>PR #208889</strong> Related #208831. Thanks @daniel-lxs and @gasgangrene.</li>
+<li><strong>PR #209305</strong> Thanks @daniel-lxs.</li>
+<li><strong>PR #208865</strong> Thanks @daniel-lxs.</li>
+<li><strong>PR #209017</strong> Thanks @daniel-lxs.</li>
+<li><strong>PR #154125</strong> Thanks @sobechestnut-dev and @obviyus.</li>
+<li><strong>PR #176964</strong> Related #176944. Thanks @Marvinthebored, @Peetiegonzalez, and @obviyus.</li>
+<li><strong>PR #209486</strong> Thanks @stealthybear and @obviyus.</li>
+<li><strong>PR #150128</strong> Thanks @obviyus.</li>
+<li><strong>PR #205237</strong> Thanks @vincentkoc.</li>
+<li><strong>PR #205327</strong> Thanks @vincentkoc.</li>
+<li><strong>PR #205768</strong> Thanks @fuller-stack-dev.</li>
+<li><strong>PR #205932</strong> Thanks @RaphLorr and @obviyus.</li>
+<li><strong>PR #130402</strong> Related #130338. Thanks @vyctorbrzezowski.</li>
+<li><strong>PR #206114</strong> Thanks @freeqaz-openai.</li>
+<li><strong>PR #206137</strong> Thanks @freeqaz-openai.</li>
+<li><strong>PR #206166</strong> Thanks @vincentkoc.</li>
+<li><strong>PR #206244</strong> Thanks @vincentkoc.</li>
+<li><strong>PR #206252</strong> Thanks @vincentkoc.</li>
+<li><strong>PR #206562</strong> Thanks @vincentkoc.</li>
+<li><strong>PR #206752</strong> Thanks @vincentkoc.</li>
+<li><strong>PR #206792</strong> Thanks @obviyus.</li>
+<li><strong>PR #206994</strong> Thanks @obviyus.</li>
+<li><strong>PR #207089</strong> Thanks @obviyus.</li>
+<li><strong>PR #206995</strong> Thanks @obviyus.</li>
+<li><strong>PR #207112</strong> Thanks @vyctorbrzezowski.</li>
+<li><strong>PR #207348</strong> Thanks @vyctorbrzezowski.</li>
+<li><strong>PR #207352</strong> Thanks @vyctorbrzezowski.</li>
+<li><strong>PR #207341</strong> Thanks @fuller-stack-dev.</li>
+<li><strong>PR #207137</strong> Thanks @vyctorbrzezowski.</li>
+<li><strong>PR #207200</strong> Thanks @obviyus.</li>
+<li><strong>PR #207101</strong> Thanks @obviyus.</li>
+<li><strong>PR #208503</strong> Authored by @steipete.</li>
+<li><strong>PR #208628</strong> Thanks @obviyus.</li>
+<li><strong>PR #208674</strong> Related #208632. Thanks @daniel-lxs and @garrytan.</li>
+<li><strong>PR #208775</strong> Related #208632. Thanks @obviyus and @garrytan.</li>
+<li><strong>PR #208498</strong> Thanks @vyctorbrzezowski.</li>
+<li><strong>PR #208089</strong> Thanks @vyctorbrzezowski.</li>
+<li><strong>PR #208360</strong> Related #208295. Thanks @daniel-lxs and @obviyus.</li>
+<li><strong>PR #206609</strong> Related #206076. Thanks @anmol0b and @vincentkoc.</li>
+<li><strong>PR #208861</strong> Thanks @vincentkoc.</li>
+<li><strong>PR #209117</strong> Thanks @daniel-lxs.</li>
+<li><strong>PR #209204</strong> Related #209202. Thanks @brandon-julio-t and @obviyus.</li>
+<li><strong>PR #170053</strong> Related #169944. Authored by @steipete. Thanks @wr-web and @aleps001.</li>
+<li><strong>PR #209321</strong> Thanks @daniel-lxs.</li>
+<li><strong>PR #208913</strong> Thanks @jalehman.</li>
+<li><strong>PR #209496</strong> Thanks @vincentkoc.</li>
+<li><strong>PR #209531</strong> Thanks @vincentkoc.</li>
+<li><strong>PR #204751</strong> Related #204649. Thanks @obviyus.</li>
+<li><strong>PR #204260</strong> Thanks @obviyus.</li>
+<li><strong>PR #204929</strong> Related #204923. Thanks @daniel-lxs.</li>
+<li><strong>PR #203731</strong> Thanks @vyctorbrzezowski.</li>
+<li><strong>PR #196196</strong> Related #196194. Thanks @Chr0mium24 and @vincentkoc.</li>
+<li><strong>PR #205747</strong> Thanks @vincentkoc.</li>
+<li><strong>PR #204107</strong> Thanks @jacobtomlinson.</li>
+<li><strong>PR #205977</strong> Thanks @obviyus.</li>
+<li><strong>PR #205523</strong> Thanks @vincentkoc.</li>
+<li><strong>PR #173805</strong> Thanks @vincentkoc.</li>
+<li><strong>PR #206889</strong> Thanks @vincentkoc.</li>
+<li><strong>PR #204179</strong> Related #204060. Thanks @qijiale1, @daniel-lxs, and @ivankuznetsov.</li>
+<li><strong>PR #207052</strong> Thanks @obviyus.</li>
+<li><strong>PR #207046</strong> Thanks @daniel-lxs.</li>
+<li><strong>PR #207257</strong> Related #205927. Thanks @obviyus and @beru-ant-king.</li>
+<li><strong>PR #203130</strong> Thanks @obviyus.</li>
+<li><strong>PR #207290</strong> Thanks @obviyus.</li>
+<li><strong>PR #207438</strong> Thanks @obviyus.</li>
+<li><strong>PR #207115</strong> Thanks @vyctorbrzezowski.</li>
+<li><strong>PR #207876</strong> Thanks @Marvinthebored and @obviyus.</li>
+<li><strong>PR #206321</strong> Thanks @Marvinthebored, @Peetiegonzalez, and @obviyus.</li>
+<li><strong>PR #204281</strong> Related #204164. Thanks @obviyus.</li>
+<li><strong>PR #208425</strong> Thanks @daniel-lxs.</li>
+<li><strong>PR #207601</strong> Thanks @etzelm and @joshavant.</li>
+<li><strong>PR #208662</strong> Thanks @daniel-lxs.</li>
+<li><strong>PR #208454</strong> Thanks @vyctorbrzezowski.</li>
+<li><strong>PR #208009</strong> Thanks @vyctorbrzezowski.</li>
+<li><strong>PR #208693</strong> Thanks @daniel-lxs.</li>
+<li><strong>PR #208745</strong> Thanks @daniel-lxs.</li>
+<li><strong>PR #208771</strong> Thanks @vincentkoc.</li>
+<li><strong>PR #208830</strong> Thanks @vyctorbrzezowski.</li>
+<li><strong>PR #208961</strong> Thanks @obviyus.</li>
+<li><strong>PR #208981</strong> Thanks @daniel-lxs.</li>
+<li><strong>PR #209134</strong> Thanks @daniel-lxs.</li>
+<li><strong>PR #209073</strong> Thanks @daniel-lxs.</li>
+<li><strong>PR #209106</strong> Thanks @vincentkoc.</li>
+<li><strong>PR #209217</strong> Thanks @daniel-lxs.</li>
+<li><strong>PR #206132</strong> Thanks @ederign.</li>
+<li><strong>PR #122015</strong> Thanks @joshavant.</li>
+<li><strong>PR #204343</strong> Thanks @VACInc.</li>
+<li><strong>PR #205359</strong> Thanks @vincentkoc.</li>
+<li><strong>PR #205401</strong> Related #205392. Thanks @TheAngryPit.</li>
+<li><strong>PR #205718</strong> Thanks @vincentkoc.</li>
+<li><strong>PR #205414</strong> Thanks @vincentkoc.</li>
+<li><strong>PR #206026</strong> Thanks @obviyus.</li>
+<li><strong>PR #206250</strong> Related #206141. Thanks @wangmiao0668000666 and @stealthybear.</li>
+<li><strong>PR #206710</strong> Related #206553. Thanks @anmol0b.</li>
+<li><strong>PR #206720</strong> Related #206367. Thanks @obviyus and @alexph-dev.</li>
+<li><strong>PR #125785</strong> Related #125767. Authored by @steipete.</li>
+<li><strong>PR #207417</strong> Authored by @steipete.</li>
+<li><strong>PR #207728</strong> Thanks @vincentkoc.</li>
+<li><strong>PR #208037</strong> Related #206767. Thanks @daniel-lxs and @adamamzalag.</li>
+<li><strong>PR #208299</strong> Thanks @daniel-lxs.</li>
+<li><strong>PR #208647</strong> Thanks @daniel-lxs.</li>
+<li><strong>PR #208442</strong> Thanks @vyctorbrzezowski.</li>
+<li><strong>PR #208059</strong> Thanks @vyctorbrzezowski.</li>
+<li><strong>PR #208704</strong> Related #208675. Thanks @obviyus and @michaeljgood71.</li>
+<li><strong>PR #136782</strong> Authored by @steipete.</li>
+<li><strong>PR #208684</strong> Thanks @daniel-lxs.</li>
+<li><strong>PR #208586</strong> Thanks @vincentkoc.</li>
+<li><strong>PR #208701</strong> Thanks @daniel-lxs.</li>
+<li><strong>PR #208378</strong> Thanks @daniel-lxs.</li>
+<li><strong>PR #208778</strong> Thanks @daniel-lxs.</li>
+<li><strong>PR #208515</strong> Thanks @daniel-lxs.</li>
+<li><strong>PR #208681</strong> Thanks @daniel-lxs.</li>
+<li><strong>PR #208815</strong> Thanks @daniel-lxs.</li>
+<li><strong>PR #208977</strong> Thanks @daniel-lxs.</li>
+<li><strong>PR #209101</strong> Thanks @daniel-lxs.</li>
+<li><strong>PR #207234</strong> Thanks @vyctorbrzezowski.</li>
+<li><strong>PR #208999</strong> Related #208904. Thanks @daniel-lxs and @anyech.</li>
+<li><strong>PR #208996</strong> Thanks @daniel-lxs.</li>
+<li><strong>PR #209123</strong> Thanks @daniel-lxs.</li>
+<li><strong>PR #209176</strong> Thanks @daniel-lxs.</li>
+<li><strong>PR #209364</strong> Thanks @freeqaz-openai.</li>
+<li><strong>PR #209397</strong> Related #131209. Thanks @daniel-lxs and @shakkernerd.</li>
+<li><strong>PR #194424</strong> Thanks @jason-allen-oneal and @Solvely-Colin.</li>
+<li><strong>PR #204643</strong> Thanks @vincentkoc.</li>
+<li><strong>PR #204972</strong> Thanks @vincentkoc.</li>
+<li><strong>PR #204848</strong> Thanks @obviyus.</li>
+<li><strong>PR #207252</strong> Related #207246. Thanks @daniel-lxs.</li>
+<li><strong>PR #204440</strong> Related #204420. Thanks @daniel-lxs.</li>
+<li><strong>PR #203971</strong> Thanks @vyctorbrzezowski.</li>
+<li><strong>PR #204918</strong> Related #204256. Thanks @obviyus, @shu-chen-dot-ca, and @noelillinger.</li>
+<li><strong>PR #205297</strong> Thanks @obviyus.</li>
+<li><strong>PR #205383</strong> Related #205368. Thanks @obviyus.</li>
+<li><strong>PR #203930</strong> Thanks @vyctorbrzezowski.</li>
+<li><strong>PR #205671</strong> Related #174730. Thanks @hannesrudolph.</li>
+<li><strong>PR #205988</strong> Thanks @freeqaz-openai.</li>
+<li><strong>PR #206342</strong> Thanks @obviyus.</li>
+<li><strong>PR #206699</strong> Related #206692.</li>
+<li><strong>PR #206913</strong> Thanks @daniel-lxs.</li>
+<li><strong>PR #206409</strong> Thanks @vyctorbrzezowski.</li>
+<li><strong>PR #206413</strong> Thanks @vyctorbrzezowski.</li>
+<li><strong>PR #204617</strong> Related #204564. Thanks @obviyus and @8bitsforge.</li>
+<li><strong>PR #203949</strong> Thanks @vyctorbrzezowski.</li>
+<li><strong>PR #205170</strong> Thanks @vincentkoc.</li>
+<li><strong>PR #205326</strong> Thanks @vincentkoc.</li>
+<li><strong>PR #205508</strong> Thanks @vincentkoc.</li>
+<li><strong>PR #205810</strong> Thanks @vincentkoc.</li>
+<li><strong>PR #205434</strong> Thanks @vincentkoc.</li>
+<li><strong>PR #204344</strong> Related #204145. Thanks @daniel-lxs and @hannesrudolph.</li>
+<li><strong>PR #207819</strong> Thanks @obviyus.</li>
+<li><strong>PR #191933</strong> Thanks @vincentkoc.</li>
+<li><strong>PR #193911</strong> Thanks @jorge-monalee and @obviyus.</li>
+<li><strong>PR #206764</strong> Thanks @vincentkoc.</li>
+<li><strong>PR #206858</strong> Related #206856. Thanks @daniel-lxs.</li>
+<li><strong>PR #207040</strong> Thanks @vincentkoc.</li>
+<li><strong>PR #207125</strong> Thanks @vyctorbrzezowski.</li>
+<li><strong>PR #199922</strong> Thanks @vyctorbrzezowski.</li>
+<li><strong>PR #208521</strong></li>
+<li><strong>PR #207139</strong> Thanks @vincentkoc.</li>
+<li><strong>PR #208776</strong> Thanks @obviyus.</li>
+<li><strong>PR #208794</strong> Thanks @vincentkoc.</li>
+<li><strong>PR #208912</strong> Thanks @vincentkoc.</li>
+<li><strong>PR #204351</strong> Thanks @Patrick-Erichsen.</li>
+<li><strong>PR #204558</strong> Thanks @vincentkoc.</li>
+<li><strong>PR #204568</strong> Thanks @vincentkoc.</li>
+<li><strong>PR #204563</strong> Thanks @vincentkoc.</li>
+<li><strong>PR #204570</strong> Thanks @vincentkoc.</li>
+<li><strong>PR #203873</strong> Thanks @vyctorbrzezowski.</li>
+<li><strong>PR #205107</strong> Thanks @vincentkoc.</li>
+<li><strong>PR #205222</strong> Thanks @vincentkoc.</li>
+<li><strong>PR #205218</strong> Thanks @vincentkoc.</li>
+<li><strong>PR #205749</strong> Thanks @vincentkoc.</li>
+<li><strong>PR #195976</strong> Related #195966. Thanks @saariuslystoned.</li>
+<li><strong>PR #203025</strong> Related #203006. Thanks @ericcurtin, @obviyus, and @imshirka.</li>
+<li><strong>PR #206290</strong> Thanks @fuller-stack-dev.</li>
+<li><strong>PR #206502</strong> Related #206331. Thanks @VIOLETee0 and @alexph-dev.</li>
+<li><strong>PR #205395</strong> Related #205371. Thanks @JayPokale and @marcospgp.</li>
+<li><strong>PR #206962</strong> Thanks @obviyus.</li>
+<li><strong>PR #207070</strong> Thanks @obviyus.</li>
+<li><strong>PR #207422</strong> Related #207419. Thanks @daniel-lxs.</li>
+<li><strong>PR #208068</strong> Thanks @daniel-lxs.</li>
+<li><strong>PR #208271</strong> Thanks @daniel-lxs.</li>
+<li><strong>PR #208316</strong> Thanks @daniel-lxs.</li>
+<li><strong>PR #208653</strong> Thanks @VACInc.</li>
+<li><strong>PR #208052</strong> Thanks @vyctorbrzezowski.</li>
+<li><strong>PR #207984</strong> Thanks @vyctorbrzezowski.</li>
+<li><strong>PR #208076</strong> Thanks @vyctorbrzezowski.</li>
+<li><strong>PR #208814</strong> Thanks @obviyus.</li>
+<li><strong>PR #203444</strong> Related #203439. Thanks @potterdigital and @vincentkoc.</li>
+<li><strong>PR #209095</strong> Thanks @daniel-lxs.</li>
+<li><strong>PR #208883</strong> Thanks @obviyus.</li>
+<li><strong>PR #207967</strong> Thanks @vyctorbrzezowski.</li>
+<li><strong>PR #208923</strong> Thanks @daniel-lxs.</li>
+<li><strong>PR #208799</strong> Related #208941. Thanks @vincentkoc and @jaxonparrott.</li>
+<li><strong>PR #209160</strong> Related #208876. Thanks @obviyus and @chutovkatest.</li>
+<li><strong>PR #204336</strong> Authored by @steipete.</li>
+<li><strong>PR #204329</strong> Related #204324. Thanks @daniel-lxs.</li>
+<li><strong>PR #205300</strong> Thanks @vincentkoc.</li>
+<li><strong>PR #205328</strong> Thanks @vincentkoc.</li>
+<li><strong>PR #204189</strong> Related #204156. Thanks @XSY-28 and @hannesrudolph.</li>
+<li><strong>PR #205835</strong> Thanks @vincentkoc.</li>
+<li><strong>PR #204342</strong> Related #204192. Thanks @daniel-lxs.</li>
+<li><strong>PR #199431</strong> Related #199428. Thanks @Marvinthebored and @jacobtomlinson.</li>
+<li><strong>PR #206196</strong> Thanks @vincentkoc.</li>
+<li><strong>PR #206221</strong> Thanks @vincentkoc.</li>
+<li><strong>PR #206910</strong> Thanks @daniel-lxs.</li>
+<li><strong>PR #207091</strong> Thanks @obviyus.</li>
+<li><strong>PR #208072</strong> Thanks @daniel-lxs.</li>
+<li><strong>PR #209107</strong> Thanks @vincentkoc.</li>
+<li><strong>PR #207126</strong> Thanks @vyctorbrzezowski.</li>
+<li><strong>PR #188147</strong> Thanks @vyctorbrzezowski.</li>
+<li><strong>PR #208406</strong> Thanks @freeqaz-openai.</li>
+<li><strong>PR #208598</strong> Thanks @daniel-lxs.</li>
+<li><strong>PR #208555</strong> Thanks @vyctorbrzezowski.</li>
+<li><strong>PR #208736</strong> Thanks @obviyus.</li>
+<li><strong>PR #163268</strong> Thanks @scotthuang and @obviyus.</li>
+<li><strong>PR #208742</strong> Thanks @daniel-lxs.</li>
+<li><strong>PR #208710</strong> Thanks @daniel-lxs.</li>
+<li><strong>PR #208841</strong> Related #208716. Thanks @daniel-lxs and @SimonAIbot.</li>
+<li><strong>PR #208821</strong> Thanks @leapdragon and @obviyus.</li>
+<li><strong>PR #208893</strong> Thanks @obviyus.</li>
+<li><strong>PR #209058</strong> Thanks @daniel-lxs.</li>
+<li><strong>PR #208713</strong> Related #208676. Thanks @daniel-lxs and @michaeljgood71.</li>
+<li><strong>PR #209108</strong> Thanks @daniel-lxs.</li>
+<li><strong>PR #209234</strong> Thanks @daniel-lxs.</li>
+<li><strong>PR #209215</strong> Thanks @daniel-lxs.</li>
+<li><strong>PR #209426</strong> Thanks @daniel-lxs.</li>
+<li><strong>PR #209222</strong> Thanks @daniel-lxs.</li>
+<li><strong>PR #209443</strong> Thanks @vincentkoc.</li>
+<li><strong>PR #208768</strong> Thanks @daniel-lxs.</li>
+<li><strong>PR #209537</strong> Thanks @hannesrudolph.</li>
+<li><strong>PR #209072</strong> Related #208707. Thanks @daniel-lxs and @honki12345.</li>
+<li><strong>PR #209438</strong> Thanks @daniel-lxs.</li>
+<li><strong>PR #209477</strong> Thanks @daniel-lxs.</li>
+<li><strong>PR #209545</strong> Thanks @vincentkoc.</li>
+<li><strong>PR #208822</strong> Thanks @vincentkoc.</li>
+<li><strong>PR #209061</strong> Related #209053. Thanks @daniel-lxs.</li>
+<li><strong>PR #208963</strong> Related #208894. Thanks @daniel-lxs.</li>
+<li><strong>PR #209052</strong> Thanks @daniel-lxs.</li>
+<li><strong>PR #208540</strong> Thanks @daniel-lxs.</li>
+<li><strong>PR #209126</strong> Thanks @daniel-lxs.</li>
+<li><strong>PR #209237</strong> Thanks @daniel-lxs.</li>
+<li><strong>PR #209278</strong> Thanks @daniel-lxs.</li>
+<li><strong>PR #209325</strong> Thanks @VACInc.</li>
+<li><strong>PR #209441</strong> Thanks @daniel-lxs.</li>
+<li><strong>PR #209468</strong> Thanks @obviyus.</li>
+<li><strong>PR #209510</strong> Related #209461. Thanks @daniel-lxs and @DonnieFi.</li>
+<li><strong>PR #206218</strong> Related #206215. Thanks @DasX.</li>
+<li><strong>PR #208868</strong> Thanks @daniel-lxs.</li>
+<li><strong>PR #196089</strong> Related #196017. Thanks @arcabotai and @juanmanuelramallo.</li>
+<li><strong>PR #193024</strong> Thanks @GoatInAHat and @freeqaz-openai.</li>
+<li><strong>PR #208197</strong> Thanks @freeqaz-openai.</li>
+<li><strong>PR #208739</strong> Thanks @daniel-lxs.</li>
+<li><strong>PR #208793</strong> Thanks @daniel-lxs.</li>
+<li><strong>PR #208918</strong> Thanks @obviyus.</li>
+<li><strong>PR #172912</strong> Related #121617. Authored by @steipete. Thanks @xydigit-zt and @ccbridle.</li>
+<li><strong>PR #209379</strong> Thanks @daniel-lxs.</li>
+<li><strong>PR #196092</strong> Related #195856. Thanks @Marvinthebored, @Peetiegonzalez, @jalehman, and @obviyus.</li>
+<li><strong>PR #209518</strong> Thanks @vincentkoc.</li>
+<li><strong>PR #188798</strong> Related #188134. Thanks @RomneyDa and @jeffjhunter.</li>
+<li><strong>PR #208886</strong> Thanks @obviyus.</li>
+<li><strong>PR #209012</strong> Thanks @daniel-lxs.</li>
+<li><strong>PR #206821</strong> Thanks @freeqaz-openai.</li>
+<li><strong>PR #209000</strong> Thanks @daniel-lxs.</li>
+<li><strong>PR #208792</strong> Thanks @obviyus.</li>
+<li><strong>PR #198202</strong> Related #198189. Thanks @Marvinthebored and @obviyus.</li>
+<li><strong>PR #208259</strong> Thanks @obviyus.</li>
+<li><strong>PR #208317</strong> Thanks @daniel-lxs.</li>
+<li><strong>PR #208646</strong> Thanks @obviyus.</li>
+<li><strong>PR #208610</strong> Thanks @VACInc.</li>
+<li><strong>PR #208090</strong> Thanks @vyctorbrzezowski.</li>
+<li><strong>PR #208847</strong> Thanks @vincentkoc.</li>
+<li><strong>PR #207991</strong> Thanks @vyctorbrzezowski.</li>
+<li><strong>PR #208714</strong> Thanks @VACInc.</li>
+<li><strong>PR #208400</strong> Thanks @daniel-lxs.</li>
+</ul>
+]]></description>
+            <content:encoded><![CDATA[<h2>2026.12.1-beta.4</h2>
+<h3>Highlights</h3>
+<ul>
+<li><strong>Gateway restarts and reconnects:</strong> Accepted messages stay queued across graceful restarts, retry notices warn when earlier work may already have run, and channel turns can continue after a scheduled account reconnect. (#204848, #208406, #208736) Thanks @obviyus and @freeqaz-openai.</li>
+<li><strong>Readable chat history:</strong> An oversized message no longer makes the rest of a session or its incognito artifacts unreadable, and forks of long chats keep searchable history. (#203444, #209095, #205671) Related #203439, #174730 Thanks @RomneyDa, @potterdigital, @vincentkoc, @daniel-lxs, and @hannesrudolph.</li>
+<li><strong>Safer updates for service installs:</strong> Root updates preserve the service account’s state, and a working core update can finish while a failed plugin update remains available to retry. (#209068, #209205) Thanks @obviyus.</li>
+<li><strong>Reliable one-shot automations:</strong> Retries survive pause, resume, and interrupted manual runs, and wait for the provider’s rate-limit reset, with retry times visible in the CLI. (#209426, #209215, #209234, #209107, #207091, #209117) Thanks @daniel-lxs, @vincentkoc, and @obviyus.</li>
+</ul>
+<h3>Changes</h3>
+<ul>
+<li><p><strong>GBrain:</strong> The bundled GBrain adapter is no longer included. If you use GBrain, connect it as a generic MCP server instead. OpenClaw Knowledge is unaffected. (#207922) Thanks @vincentkoc.</p>
+</li>
+<li><p><strong>Model picker:</strong> Drag providers into your preferred order, including in WebKit. (#208742, #208768) Thanks @daniel-lxs.</p>
+</li>
+<li><p><strong>Plugins and exports:</strong> Gateway plugins can read the verified caller identity, and automatic session exports can identify their local sources. (#204563, #204558) Thanks @vincentkoc.</p>
+</li>
+<li><p><strong>Doctor:</strong> <code>openclaw doctor --fix</code> can report when startup repairs have nothing to do. (#206246) Thanks @fuller-stack-dev.</p>
+</li>
+<li><p><strong>Subagent handoffs:</strong> After reporting child results, the parent no longer starts a hidden follow-up to check the original assignment. (#209195) Thanks @obviyus.</p>
+</li>
+</ul>
+<h3>Fixes</h3>
+<ul>
+<li><p><strong>OpenShell workspaces:</strong> Preserve host files and saves when syncing sandbox changes, and leave interrupted mirror copies out of workspace sync. (#209397, #209123, #208701) Related #131209 Thanks @daniel-lxs and @shakkernerd.</p>
+</li>
+<li><p><strong>Conversation boundaries:</strong> Keep Telegram topics out of Home history and Claude’s injected context out of chat, don’t deliver images the agent only inspected on a silent turn, and keep tool output bounded without stripping its untrusted-content marker. (#208778, #207234, #204647, #204639, #207101) Thanks @RomneyDa, @daniel-lxs, @vyctorbrzezowski, @brandon-julio-t, and @obviyus.</p>
+</li>
+<li><p><strong>Agent data:</strong> Preserve the paths recorded for retired agents, warn when a held store must be restored before deletion, and allow retirement of registered agents removed from config. (#207438, #207290, #207257) Related #205927 Thanks @RomneyDa, @obviyus, and @beru-ant-king.</p>
+</li>
+<li><p><strong>Database and Doctor:</strong> Keep the startup database lock, let maintenance finish on PostgreSQL, and skip unnecessary schema repair or plugin registry writes. (#208920, #208889, #206694, #206485, #206195) Related #208831 Thanks @arifrhm, @obviyus, @daniel-lxs, @gasgangrene, and @fuller-stack-dev.</p>
+</li>
+<li><p><strong>Approvals and Beam:</strong> Preserve paired-device approvals and unrelated standing grants, and keep publisher handoffs and automatic mirrors tied to the authorized person and source. (#208451, #207984, #204570, #204568) Thanks @daniel-lxs, @vyctorbrzezowski, and @vincentkoc.</p>
+</li>
+<li><p><strong>Branches and chat order:</strong> Keep rewind working after switching branches, restore compaction counts without stale warnings, and keep handoffs and resumed activity in order. (#208684, #207046, #204179, #206857, #203929) Related #204060 Thanks @daniel-lxs, @qijiale1, @ivankuznetsov, @vincentkoc, and @vyctorbrzezowski.</p>
+</li>
+<li><p><strong>Background work:</strong> Deliver child results to archived chats and worker-hosted parents, settle requester batches even during child delivery, and surface full notification queues instead of silently losing delivery. Gateway-backed <code>agent --json</code> waits for follow-ups after a turn yields. (#208799, #206132, #204751, #208411, #208755) Related #208941, #204649, #206751 Thanks @vincentkoc, @jaxonparrott, @ederign, @obviyus, and @jaimeehenry.</p>
+</li>
+<li><p><strong>Chat delivery and drafts:</strong> Show confirmed attachment sends, preserve unsent drafts when another client sends, and release channel callbacks after failed queued retries without suggesting duplicate sends. (#205932, #206413, #205988, #208672) Thanks @RaphLorr, @obviyus, @vyctorbrzezowski, @freeqaz-openai, and @daniel-lxs.</p>
+</li>
+<li><p><strong>Chat files and formatting:</strong> Explain oversized video failures, preserve filenames for APKs, JARs, and XPIs, and open the original upload from file search. Restore the Latest shortcut after a reply jump and render short streamed code and image alt text correctly. (#203930, #207487, #208498, #205493, #205414, #196196) Related #207456, #196194 Thanks @vyctorbrzezowski, @obviyus, @Metatron2k2, @vincentkoc, and @Chr0mium24.</p>
+</li>
+<li><p><strong>Matrix and WhatsApp:</strong> Restore Matrix progress previews for message-tool replies; honor WhatsApp’s no-quote setting, preserve code-table spacing, report voice-note captions, and name the account before logout. (#203025, #208745, #205381, #205327, #208442) Related #203006 Thanks @ericcurtin, @obviyus, @imshirka, @daniel-lxs, @vincentkoc, and @vyctorbrzezowski.</p>
+</li>
+<li><p><strong>Channel formatting and typing:</strong> Preserve Discord table labels, avoid quoting lone batched replies, show typing during supported subagent waits, and retain Telegram list numbering and Signal inline-code spacing. (#205328, #208923, #207501, #207483, #204343, #205359) Thanks @vincentkoc, @daniel-lxs, @obviyus, and @VACInc.</p>
+</li>
+<li><p><strong>Linux Quick Chat:</strong> Stop the intended reply even across reconnects, keep drafts bound to their original agent, identify who answered a recovered reply, and preserve keyboard focus during setup. (#209101, #208977, #208815, #208681, #208515, #208647, #206889) Thanks @RomneyDa, @daniel-lxs, and @vincentkoc.</p>
+</li>
+<li><p><strong>Mobile:</strong> Recover from Android WebSocket bursts, make the sidebar reachable by swipe, explain mic denial in Talk, and preserve contact display names and Unicode attachment names. iOS keeps approval confirmations visible. (#194424, #208037, #206609, #195976, #205718, #209115) Related #206767, #206076, #195966 Thanks @jason-allen-oneal, @Solvely-Colin, @daniel-lxs, @adamamzalag, @anmol0b, @vincentkoc, and @saariuslystoned.</p>
+</li>
+<li><p><strong>Apple apps:</strong> Keep repeated messages in older chat history, keep dictation recording when switching apps, preserve Up-arrow behavior in multiline drafts, search the focused browser tab, and release profile connections when chat windows close. (#205508, #204107, #205434, #203873, #206913) Thanks @RomneyDa, @vincentkoc, @jacobtomlinson, @vyctorbrzezowski, and @daniel-lxs.</p>
+</li>
+<li><p><strong>Browser:</strong> Open the requested browser after an uncertain approval and keep the user’s color scheme on extension relays. New managed browser profiles open with a window on macOS without waiting for a login-keychain prompt; existing profiles keep their current keychain. (#193911, #208555, #208814) Thanks @jorge-monalee, @obviyus, and @vyctorbrzezowski.</p>
+</li>
+<li><p><strong>Dashboard and settings:</strong> Keep dashboard widgets where you place them and make keyboard moves visible while saving. Preserve the selected Cloud repository, open the selected worker profile, show installed plugins in Customize, and make it possible to return from a standalone question to the chat. (#207112, #207137, #208521, #208089, #205401, #209160) Related #205392, #208876 Thanks @vyctorbrzezowski, @TheAngryPit, @obviyus, and @chutovkatest.</p>
+</li>
+<li><p><strong>Chat and agent navigation:</strong> Open a new session without waiting for cached sidebar rows, show role choices when Custodian replies, complete mentions cleanly, preserve rename drafts during IME composition, and keep sidebar choices during startup and recovery. (#204929, #203731, #205326, #200515, #205170, #207967) Related #204923, #200034 Thanks @RomneyDa, @daniel-lxs, @vyctorbrzezowski, @vincentkoc, @Yuaneen, and @Alix-007.</p>
+</li>
+<li><p><strong>Access and sign-in:</strong> Open the requesting chat from Inbox approvals, keep empty approval history visible during refresh, and leave account listing alone when chat lacks read access. OpenClaw ID keeps your theme and doesn’t discard someone else’s pending sign-in. (#206342, #207416, #208052, #208913, #207601) Thanks @RomneyDa, @obviyus, @vyctorbrzezowski, @jalehman, @etzelm, and @joshavant.</p>
+</li>
+<li><p><strong>Model selection:</strong> Keep usable models and providers visible when another catalog fails, keep explicitly selected Gemini CLI models available, show the selected model when switching chats, and restore the session’s default model with <code>/default</code>. (#208961, #208883, #208653, #203971, #209531) Thanks @RomneyDa, @obviyus, @VACInc, @vyctorbrzezowski, and @vincentkoc.</p>
+</li>
+<li><p><strong>Agent routing:</strong> Apply the session owner’s role to utility models, name missing credentials that block goals, and let new turns take priority over background context maintenance. (#206962, #207070, #209364, #176964) Related #176944 Thanks @obviyus, @freeqaz-openai, @Marvinthebored, and @Peetiegonzalez.</p>
+</li>
+<li><p><strong>Claude and fallback:</strong> Avoid replaying rejected thinking, keep long Bedrock Claude chats working, make the model in Claude CLI prompts reusable, suppress duplicate thinking summaries and needless recaching, and let fallback models finish after a GitHub read or search. (#208713, #208704, #208999, #204918, #209486, #206858) Related #208676, #208675, #208904, #204256, #206856 Thanks @daniel-lxs, @michaeljgood71, @obviyus, @anyech, @shu-chen-dot-ca, @noelillinger, and @stealthybear.</p>
+</li>
+<li><p><strong>Codex:</strong> Retain silent command results without duplicates, return actual browser call results, explain workspace sandbox failures, and keep saved models on read-only routes. Refresh the catalog when the account changes rather than on every request, and list skills by name when they can be loaded on demand. (#208299, #209204, #209017, #206753, #206995, #207089, #206994) Related #209202 Thanks @RomneyDa, @daniel-lxs, @brandon-julio-t, @obviyus, and @freeqaz-openai.</p>
+</li>
+<li><p><strong>Ollama and local models:</strong> Don’t select unavailable Ollama cloud models while signed out; keep images after downloading Gemma 4, send numeric reasoning effort to vLLM for DeepSeek V4, honor allowed ClawRouter speeds on fallback, and retain model aliases on image-generation retries. (#208971, #209232, #208865, #208821, #208830, #209058) Thanks @RomneyDa, @daniel-lxs, @leapdragon, @obviyus, and @vyctorbrzezowski.</p>
+</li>
+<li><p><strong>Voice:</strong> Keep OpenAI transcription on its pinned key, honor per-model Deepgram options, explain why a file was skipped, and retain the correct number of PCM samples. (#209108, #209176, #206710, #205237) Related #206553 Thanks @RomneyDa, @daniel-lxs, @anmol0b, and @vincentkoc.</p>
+</li>
+<li><p><strong>ACP and CLI:</strong> Resume channel-delivered ACP prompts after reconnect and stop the original turn when the editor bridge reconnects. Retain final command output after an interrupted poll and keep unsent side questions in the TUI editor. (#208693, #208662, #209321, #209305) Thanks @RomneyDa and @daniel-lxs.</p>
+</li>
+<li><p><strong>Setup and feedback:</strong> Explain where to sign in for scheduled Claude jobs, persist Talk activity times, connect Android to pinned Gateways without scanning all system certificates, and show compaction notices before a chat turn starts. (#206699, #207876, #208425, #204617) Related #206692, #204564 Thanks @RomneyDa, @Marvinthebored, @obviyus, @daniel-lxs, and @8bitsforge.</p>
+</li>
+<li><p><strong>Update recovery:</strong> Restore the previous channel after failure, preserve update preparation ownership and the serving install during plugin maintenance, remove rejected Git worktrees, settle failed recovery records, and acknowledge updates when the Gateway is ready. (#208628, #208912, #208794, #208776, #207139, #207040, #207819) Thanks @obviyus and @vincentkoc.</p>
+</li>
+<li><p><strong>Installed services:</strong> Keep container commands from rolling back host updates, leave Slack running after a failed plugin update, recover interrupted pnpm updates, exit cleanly on rejected Gateway arguments, and refresh private Gateways after updates without losing the installed CLI during Node repair. (#208271, #208316, #208068, #205849, #209217, #209134, #208981) Thanks @RomneyDa and @daniel-lxs.</p>
+</li>
+<li><p><strong>Service and Git updates:</strong> Print manual commands under the correct service account when needed, preserve failure causes and acknowledged run IDs, activate plugins installed during startup, and avoid rolling back healthy Git installs or dropping Git-installed plugins. (#208908, #207085, #209472, #206562, #204342, #204344, #204189) Related #204192, #204145, #204156 Thanks @RomneyDa, @obviyus, @vincentkoc, @daniel-lxs, @hannesrudolph, and @XSY-28.</p>
+</li>
+<li><p><strong>Installation and maintenance:</strong> Repair nodes that can’t auto-update, respect launcher ownership during root maintenance, keep npm packages within the updater’s limits, and spend less time waiting on Doctor during Docker recreation and repeated repairs. (#208378, #206026, #208360, #207200, #205768) Related #208295 Thanks @daniel-lxs, @obviyus, and @fuller-stack-dev.</p>
+</li>
+<li><p><strong>Doctor guidance:</strong> Explain how to recover if automatic config repair fails, honor Skill Workshop disablement, keep full timings in update reports, and avoid scanning the entire agent database during offline schema repair. (#204518, #205395, #206290, #205977) Related #204504, #205371 Thanks @Anurag-5ingh, @JayPokale, @marcospgp, @fuller-stack-dev, and @obviyus.</p>
+</li>
+<li><p><strong>Worktrees:</strong> Finish cleanup and restoration for large repositories without logging tracked filenames, skip missing source repositories, preserve the group’s checkout choice, prefer <code>origin</code> when branch names are shared, and keep workspace Git imports off the Gateway’s main thread. (#208775, #208674, #208076, #207422, #206502, #204336) Related #208632, #207419, #206331 Authored by @steipete. Thanks @obviyus, @garrytan, @daniel-lxs, @vyctorbrzezowski, @VIOLETee0, and @alexph-dev.</p>
+</li>
+<li><p><strong>Skills and MCP:</strong> Refresh the Gateway after reinstalling the same skill version, install local skills from the current or parent directory, keep automatic Skill Workshop cleanup working inside model harnesses, and explain OAuth client-registration failures on MCP login. (#209222, #208598, #209496, #206910) Thanks @daniel-lxs and @vincentkoc.</p>
+</li>
+<li><p><strong>Memory and Knowledge:</strong> Skip startup size scans for unindexed sessions, show the installed Memory engine, let Logbook pause capture during analysis, and honor the configured system agent for explicitly owned Knowledge. (#209073, #205394, #208009, #208454) Related #205250 Thanks @daniel-lxs, @yy19971996, @digitalfrost84, and @vyctorbrzezowski.</p>
+</li>
+<li><p><strong>Dictation:</strong> Finish dictation as soon as transcription drains instead of making you wait for the recording deadline. (#209537) Thanks @hannesrudolph.</p>
+</li>
+<li><p><strong>Stop and Talk:</strong> Let Stop end manual compaction, and keep accepted agent work running after Gateway or Control UI Talk ends or disconnects. (#208646, #206321) Thanks @RomneyDa, @obviyus, @Marvinthebored, and @Peetiegonzalez.</p>
+</li>
+<li><p><strong>Agent recovery:</strong> Continue on a backup model after a rate limit once tools finish, and keep a resumed task running when another completion arrives. (#208714, #209518) Thanks @RomneyDa, @VACInc, and @vincentkoc.</p>
+</li>
+<li><p><strong>Telegram scheduled posts:</strong> Honor the bound destination for scheduled posts. (#208400) Thanks @daniel-lxs.</p>
+</li>
+</ul>
+<h3>Complete contribution record</h3>
+<p>This audited record covers the complete v2026.12.1-beta.3..d36b9c4c58f1e68998c4ae951401df0749af818c history: 314 in-range PRs + 0 retained seed-only PRs = 314 unique PRs. The generation manifest also supplies direct commits as editorial input; the grouped notes above prioritize user impact.</p>
+<h4>Pull requests</h4>
+<ul>
+<li><strong>PR #209068</strong> Thanks @obviyus.</li>
+<li><strong>PR #209195</strong> Thanks @obviyus.</li>
+<li><strong>PR #208908</strong> Thanks @obviyus.</li>
+<li><strong>PR #209205</strong> Thanks @obviyus.</li>
+<li><strong>PR #209472</strong> Thanks @obviyus.</li>
+<li><strong>PR #207085</strong> Thanks @vincentkoc.</li>
+<li><strong>PR #208920</strong> Thanks @arifrhm and @obviyus.</li>
+<li><strong>PR #207924</strong> Related #207922. Thanks @vincentkoc.</li>
+<li><strong>PR #204668</strong> Related #204659. Thanks @vincentkoc.</li>
+<li><strong>PR #203929</strong> Thanks @vyctorbrzezowski.</li>
+<li><strong>PR #205216</strong> Thanks @vincentkoc.</li>
+<li><strong>PR #205381</strong> Thanks @vincentkoc.</li>
+<li><strong>PR #205662</strong> Thanks @vincentkoc.</li>
+<li><strong>PR #205493</strong> Thanks @vincentkoc.</li>
+<li><strong>PR #206172</strong> Thanks @vincentkoc.</li>
+<li><strong>PR #206195</strong> Thanks @fuller-stack-dev.</li>
+<li><strong>PR #204518</strong> Related #204504. Thanks @Anurag-5ingh.</li>
+<li><strong>PR #200515</strong> Related #200034. Thanks @Yuaneen and @Alix-007.</li>
+<li><strong>PR #206857</strong> Thanks @vincentkoc.</li>
+<li><strong>PR #205394</strong> Related #205250. Thanks @yy19971996, @daniel-lxs, and @digitalfrost84.</li>
+<li><strong>PR #206246</strong> Thanks @fuller-stack-dev.</li>
+<li><strong>PR #206485</strong> Thanks @fuller-stack-dev.</li>
+<li><strong>PR #206694</strong> Thanks @fuller-stack-dev.</li>
+<li><strong>PR #155446</strong> Authored by @steipete.</li>
+<li><strong>PR #207416</strong> Thanks @vyctorbrzezowski.</li>
+<li><strong>PR #207483</strong> Thanks @obviyus.</li>
+<li><strong>PR #157271</strong> Related #157253. Thanks @obviyus.</li>
+<li><strong>PR #207501</strong> Thanks @obviyus.</li>
+<li><strong>PR #69963</strong> Thanks @pashpashpash.</li>
+<li><strong>PR #207487</strong> Related #207456. Thanks @obviyus and @Metatron2k2.</li>
+<li><strong>PR #208411</strong> Related #206751. Thanks @obviyus and @jaimeehenry.</li>
+<li><strong>PR #197725</strong> Thanks @obviyus.</li>
+<li><strong>PR #197692</strong> Thanks @obviyus.</li>
+<li><strong>PR #208451</strong> Thanks @daniel-lxs.</li>
+<li><strong>PR #208672</strong> Thanks @daniel-lxs.</li>
+<li><strong>PR #208755</strong> Thanks @obviyus.</li>
+<li><strong>PR #208971</strong> Thanks @daniel-lxs.</li>
+<li><strong>PR #209232</strong> Thanks @daniel-lxs.</li>
+<li><strong>PR #206753</strong> Thanks @freeqaz-openai.</li>
+<li><strong>PR #209115</strong> Thanks @vincentkoc.</li>
+<li><strong>PR #208889</strong> Related #208831. Thanks @daniel-lxs and @gasgangrene.</li>
+<li><strong>PR #209305</strong> Thanks @daniel-lxs.</li>
+<li><strong>PR #208865</strong> Thanks @daniel-lxs.</li>
+<li><strong>PR #209017</strong> Thanks @daniel-lxs.</li>
+<li><strong>PR #154125</strong> Thanks @sobechestnut-dev and @obviyus.</li>
+<li><strong>PR #176964</strong> Related #176944. Thanks @Marvinthebored, @Peetiegonzalez, and @obviyus.</li>
+<li><strong>PR #209486</strong> Thanks @stealthybear and @obviyus.</li>
+<li><strong>PR #150128</strong> Thanks @obviyus.</li>
+<li><strong>PR #205237</strong> Thanks @vincentkoc.</li>
+<li><strong>PR #205327</strong> Thanks @vincentkoc.</li>
+<li><strong>PR #205768</strong> Thanks @fuller-stack-dev.</li>
+<li><strong>PR #205932</strong> Thanks @RaphLorr and @obviyus.</li>
+<li><strong>PR #130402</strong> Related #130338. Thanks @vyctorbrzezowski.</li>
+<li><strong>PR #206114</strong> Thanks @freeqaz-openai.</li>
+<li><strong>PR #206137</strong> Thanks @freeqaz-openai.</li>
+<li><strong>PR #206166</strong> Thanks @vincentkoc.</li>
+<li><strong>PR #206244</strong> Thanks @vincentkoc.</li>
+<li><strong>PR #206252</strong> Thanks @vincentkoc.</li>
+<li><strong>PR #206562</strong> Thanks @vincentkoc.</li>
+<li><strong>PR #206752</strong> Thanks @vincentkoc.</li>
+<li><strong>PR #206792</strong> Thanks @obviyus.</li>
+<li><strong>PR #206994</strong> Thanks @obviyus.</li>
+<li><strong>PR #207089</strong> Thanks @obviyus.</li>
+<li><strong>PR #206995</strong> Thanks @obviyus.</li>
+<li><strong>PR #207112</strong> Thanks @vyctorbrzezowski.</li>
+<li><strong>PR #207348</strong> Thanks @vyctorbrzezowski.</li>
+<li><strong>PR #207352</strong> Thanks @vyctorbrzezowski.</li>
+<li><strong>PR #207341</strong> Thanks @fuller-stack-dev.</li>
+<li><strong>PR #207137</strong> Thanks @vyctorbrzezowski.</li>
+<li><strong>PR #207200</strong> Thanks @obviyus.</li>
+<li><strong>PR #207101</strong> Thanks @obviyus.</li>
+<li><strong>PR #208503</strong> Authored by @steipete.</li>
+<li><strong>PR #208628</strong> Thanks @obviyus.</li>
+<li><strong>PR #208674</strong> Related #208632. Thanks @daniel-lxs and @garrytan.</li>
+<li><strong>PR #208775</strong> Related #208632. Thanks @obviyus and @garrytan.</li>
+<li><strong>PR #208498</strong> Thanks @vyctorbrzezowski.</li>
+<li><strong>PR #208089</strong> Thanks @vyctorbrzezowski.</li>
+<li><strong>PR #208360</strong> Related #208295. Thanks @daniel-lxs and @obviyus.</li>
+<li><strong>PR #206609</strong> Related #206076. Thanks @anmol0b and @vincentkoc.</li>
+<li><strong>PR #208861</strong> Thanks @vincentkoc.</li>
+<li><strong>PR #209117</strong> Thanks @daniel-lxs.</li>
+<li><strong>PR #209204</strong> Related #209202. Thanks @brandon-julio-t and @obviyus.</li>
+<li><strong>PR #170053</strong> Related #169944. Authored by @steipete. Thanks @wr-web and @aleps001.</li>
+<li><strong>PR #209321</strong> Thanks @daniel-lxs.</li>
+<li><strong>PR #208913</strong> Thanks @jalehman.</li>
+<li><strong>PR #209496</strong> Thanks @vincentkoc.</li>
+<li><strong>PR #209531</strong> Thanks @vincentkoc.</li>
+<li><strong>PR #204751</strong> Related #204649. Thanks @obviyus.</li>
+<li><strong>PR #204260</strong> Thanks @obviyus.</li>
+<li><strong>PR #204929</strong> Related #204923. Thanks @daniel-lxs.</li>
+<li><strong>PR #203731</strong> Thanks @vyctorbrzezowski.</li>
+<li><strong>PR #196196</strong> Related #196194. Thanks @Chr0mium24 and @vincentkoc.</li>
+<li><strong>PR #205747</strong> Thanks @vincentkoc.</li>
+<li><strong>PR #204107</strong> Thanks @jacobtomlinson.</li>
+<li><strong>PR #205977</strong> Thanks @obviyus.</li>
+<li><strong>PR #205523</strong> Thanks @vincentkoc.</li>
+<li><strong>PR #173805</strong> Thanks @vincentkoc.</li>
+<li><strong>PR #206889</strong> Thanks @vincentkoc.</li>
+<li><strong>PR #204179</strong> Related #204060. Thanks @qijiale1, @daniel-lxs, and @ivankuznetsov.</li>
+<li><strong>PR #207052</strong> Thanks @obviyus.</li>
+<li><strong>PR #207046</strong> Thanks @daniel-lxs.</li>
+<li><strong>PR #207257</strong> Related #205927. Thanks @obviyus and @beru-ant-king.</li>
+<li><strong>PR #203130</strong> Thanks @obviyus.</li>
+<li><strong>PR #207290</strong> Thanks @obviyus.</li>
+<li><strong>PR #207438</strong> Thanks @obviyus.</li>
+<li><strong>PR #207115</strong> Thanks @vyctorbrzezowski.</li>
+<li><strong>PR #207876</strong> Thanks @Marvinthebored and @obviyus.</li>
+<li><strong>PR #206321</strong> Thanks @Marvinthebored, @Peetiegonzalez, and @obviyus.</li>
+<li><strong>PR #204281</strong> Related #204164. Thanks @obviyus.</li>
+<li><strong>PR #208425</strong> Thanks @daniel-lxs.</li>
+<li><strong>PR #207601</strong> Thanks @etzelm and @joshavant.</li>
+<li><strong>PR #208662</strong> Thanks @daniel-lxs.</li>
+<li><strong>PR #208454</strong> Thanks @vyctorbrzezowski.</li>
+<li><strong>PR #208009</strong> Thanks @vyctorbrzezowski.</li>
+<li><strong>PR #208693</strong> Thanks @daniel-lxs.</li>
+<li><strong>PR #208745</strong> Thanks @daniel-lxs.</li>
+<li><strong>PR #208771</strong> Thanks @vincentkoc.</li>
+<li><strong>PR #208830</strong> Thanks @vyctorbrzezowski.</li>
+<li><strong>PR #208961</strong> Thanks @obviyus.</li>
+<li><strong>PR #208981</strong> Thanks @daniel-lxs.</li>
+<li><strong>PR #209134</strong> Thanks @daniel-lxs.</li>
+<li><strong>PR #209073</strong> Thanks @daniel-lxs.</li>
+<li><strong>PR #209106</strong> Thanks @vincentkoc.</li>
+<li><strong>PR #209217</strong> Thanks @daniel-lxs.</li>
+<li><strong>PR #206132</strong> Thanks @ederign.</li>
+<li><strong>PR #122015</strong> Thanks @joshavant.</li>
+<li><strong>PR #204343</strong> Thanks @VACInc.</li>
+<li><strong>PR #205359</strong> Thanks @vincentkoc.</li>
+<li><strong>PR #205401</strong> Related #205392. Thanks @TheAngryPit.</li>
+<li><strong>PR #205718</strong> Thanks @vincentkoc.</li>
+<li><strong>PR #205414</strong> Thanks @vincentkoc.</li>
+<li><strong>PR #206026</strong> Thanks @obviyus.</li>
+<li><strong>PR #206250</strong> Related #206141. Thanks @wangmiao0668000666 and @stealthybear.</li>
+<li><strong>PR #206710</strong> Related #206553. Thanks @anmol0b.</li>
+<li><strong>PR #206720</strong> Related #206367. Thanks @obviyus and @alexph-dev.</li>
+<li><strong>PR #125785</strong> Related #125767. Authored by @steipete.</li>
+<li><strong>PR #207417</strong> Authored by @steipete.</li>
+<li><strong>PR #207728</strong> Thanks @vincentkoc.</li>
+<li><strong>PR #208037</strong> Related #206767. Thanks @daniel-lxs and @adamamzalag.</li>
+<li><strong>PR #208299</strong> Thanks @daniel-lxs.</li>
+<li><strong>PR #208647</strong> Thanks @daniel-lxs.</li>
+<li><strong>PR #208442</strong> Thanks @vyctorbrzezowski.</li>
+<li><strong>PR #208059</strong> Thanks @vyctorbrzezowski.</li>
+<li><strong>PR #208704</strong> Related #208675. Thanks @obviyus and @michaeljgood71.</li>
+<li><strong>PR #136782</strong> Authored by @steipete.</li>
+<li><strong>PR #208684</strong> Thanks @daniel-lxs.</li>
+<li><strong>PR #208586</strong> Thanks @vincentkoc.</li>
+<li><strong>PR #208701</strong> Thanks @daniel-lxs.</li>
+<li><strong>PR #208378</strong> Thanks @daniel-lxs.</li>
+<li><strong>PR #208778</strong> Thanks @daniel-lxs.</li>
+<li><strong>PR #208515</strong> Thanks @daniel-lxs.</li>
+<li><strong>PR #208681</strong> Thanks @daniel-lxs.</li>
+<li><strong>PR #208815</strong> Thanks @daniel-lxs.</li>
+<li><strong>PR #208977</strong> Thanks @daniel-lxs.</li>
+<li><strong>PR #209101</strong> Thanks @daniel-lxs.</li>
+<li><strong>PR #207234</strong> Thanks @vyctorbrzezowski.</li>
+<li><strong>PR #208999</strong> Related #208904. Thanks @daniel-lxs and @anyech.</li>
+<li><strong>PR #208996</strong> Thanks @daniel-lxs.</li>
+<li><strong>PR #209123</strong> Thanks @daniel-lxs.</li>
+<li><strong>PR #209176</strong> Thanks @daniel-lxs.</li>
+<li><strong>PR #209364</strong> Thanks @freeqaz-openai.</li>
+<li><strong>PR #209397</strong> Related #131209. Thanks @daniel-lxs and @shakkernerd.</li>
+<li><strong>PR #194424</strong> Thanks @jason-allen-oneal and @Solvely-Colin.</li>
+<li><strong>PR #204643</strong> Thanks @vincentkoc.</li>
+<li><strong>PR #204972</strong> Thanks @vincentkoc.</li>
+<li><strong>PR #204848</strong> Thanks @obviyus.</li>
+<li><strong>PR #207252</strong> Related #207246. Thanks @daniel-lxs.</li>
+<li><strong>PR #204440</strong> Related #204420. Thanks @daniel-lxs.</li>
+<li><strong>PR #203971</strong> Thanks @vyctorbrzezowski.</li>
+<li><strong>PR #204918</strong> Related #204256. Thanks @obviyus, @shu-chen-dot-ca, and @noelillinger.</li>
+<li><strong>PR #205297</strong> Thanks @obviyus.</li>
+<li><strong>PR #205383</strong> Related #205368. Thanks @obviyus.</li>
+<li><strong>PR #203930</strong> Thanks @vyctorbrzezowski.</li>
+<li><strong>PR #205671</strong> Related #174730. Thanks @hannesrudolph.</li>
+<li><strong>PR #205988</strong> Thanks @freeqaz-openai.</li>
+<li><strong>PR #206342</strong> Thanks @obviyus.</li>
+<li><strong>PR #206699</strong> Related #206692.</li>
+<li><strong>PR #206913</strong> Thanks @daniel-lxs.</li>
+<li><strong>PR #206409</strong> Thanks @vyctorbrzezowski.</li>
+<li><strong>PR #206413</strong> Thanks @vyctorbrzezowski.</li>
+<li><strong>PR #204617</strong> Related #204564. Thanks @obviyus and @8bitsforge.</li>
+<li><strong>PR #203949</strong> Thanks @vyctorbrzezowski.</li>
+<li><strong>PR #205170</strong> Thanks @vincentkoc.</li>
+<li><strong>PR #205326</strong> Thanks @vincentkoc.</li>
+<li><strong>PR #205508</strong> Thanks @vincentkoc.</li>
+<li><strong>PR #205810</strong> Thanks @vincentkoc.</li>
+<li><strong>PR #205434</strong> Thanks @vincentkoc.</li>
+<li><strong>PR #204344</strong> Related #204145. Thanks @daniel-lxs and @hannesrudolph.</li>
+<li><strong>PR #207819</strong> Thanks @obviyus.</li>
+<li><strong>PR #191933</strong> Thanks @vincentkoc.</li>
+<li><strong>PR #193911</strong> Thanks @jorge-monalee and @obviyus.</li>
+<li><strong>PR #206764</strong> Thanks @vincentkoc.</li>
+<li><strong>PR #206858</strong> Related #206856. Thanks @daniel-lxs.</li>
+<li><strong>PR #207040</strong> Thanks @vincentkoc.</li>
+<li><strong>PR #207125</strong> Thanks @vyctorbrzezowski.</li>
+<li><strong>PR #199922</strong> Thanks @vyctorbrzezowski.</li>
+<li><strong>PR #208521</strong></li>
+<li><strong>PR #207139</strong> Thanks @vincentkoc.</li>
+<li><strong>PR #208776</strong> Thanks @obviyus.</li>
+<li><strong>PR #208794</strong> Thanks @vincentkoc.</li>
+<li><strong>PR #208912</strong> Thanks @vincentkoc.</li>
+<li><strong>PR #204351</strong> Thanks @Patrick-Erichsen.</li>
+<li><strong>PR #204558</strong> Thanks @vincentkoc.</li>
+<li><strong>PR #204568</strong> Thanks @vincentkoc.</li>
+<li><strong>PR #204563</strong> Thanks @vincentkoc.</li>
+<li><strong>PR #204570</strong> Thanks @vincentkoc.</li>
+<li><strong>PR #203873</strong> Thanks @vyctorbrzezowski.</li>
+<li><strong>PR #205107</strong> Thanks @vincentkoc.</li>
+<li><strong>PR #205222</strong> Thanks @vincentkoc.</li>
+<li><strong>PR #205218</strong> Thanks @vincentkoc.</li>
+<li><strong>PR #205749</strong> Thanks @vincentkoc.</li>
+<li><strong>PR #195976</strong> Related #195966. Thanks @saariuslystoned.</li>
+<li><strong>PR #203025</strong> Related #203006. Thanks @ericcurtin, @obviyus, and @imshirka.</li>
+<li><strong>PR #206290</strong> Thanks @fuller-stack-dev.</li>
+<li><strong>PR #206502</strong> Related #206331. Thanks @VIOLETee0 and @alexph-dev.</li>
+<li><strong>PR #205395</strong> Related #205371. Thanks @JayPokale and @marcospgp.</li>
+<li><strong>PR #206962</strong> Thanks @obviyus.</li>
+<li><strong>PR #207070</strong> Thanks @obviyus.</li>
+<li><strong>PR #207422</strong> Related #207419. Thanks @daniel-lxs.</li>
+<li><strong>PR #208068</strong> Thanks @daniel-lxs.</li>
+<li><strong>PR #208271</strong> Thanks @daniel-lxs.</li>
+<li><strong>PR #208316</strong> Thanks @daniel-lxs.</li>
+<li><strong>PR #208653</strong> Thanks @VACInc.</li>
+<li><strong>PR #208052</strong> Thanks @vyctorbrzezowski.</li>
+<li><strong>PR #207984</strong> Thanks @vyctorbrzezowski.</li>
+<li><strong>PR #208076</strong> Thanks @vyctorbrzezowski.</li>
+<li><strong>PR #208814</strong> Thanks @obviyus.</li>
+<li><strong>PR #203444</strong> Related #203439. Thanks @potterdigital and @vincentkoc.</li>
+<li><strong>PR #209095</strong> Thanks @daniel-lxs.</li>
+<li><strong>PR #208883</strong> Thanks @obviyus.</li>
+<li><strong>PR #207967</strong> Thanks @vyctorbrzezowski.</li>
+<li><strong>PR #208923</strong> Thanks @daniel-lxs.</li>
+<li><strong>PR #208799</strong> Related #208941. Thanks @vincentkoc and @jaxonparrott.</li>
+<li><strong>PR #209160</strong> Related #208876. Thanks @obviyus and @chutovkatest.</li>
+<li><strong>PR #204336</strong> Authored by @steipete.</li>
+<li><strong>PR #204329</strong> Related #204324. Thanks @daniel-lxs.</li>
+<li><strong>PR #205300</strong> Thanks @vincentkoc.</li>
+<li><strong>PR #205328</strong> Thanks @vincentkoc.</li>
+<li><strong>PR #204189</strong> Related #204156. Thanks @XSY-28 and @hannesrudolph.</li>
+<li><strong>PR #205835</strong> Thanks @vincentkoc.</li>
+<li><strong>PR #204342</strong> Related #204192. Thanks @daniel-lxs.</li>
+<li><strong>PR #199431</strong> Related #199428. Thanks @Marvinthebored and @jacobtomlinson.</li>
+<li><strong>PR #206196</strong> Thanks @vincentkoc.</li>
+<li><strong>PR #206221</strong> Thanks @vincentkoc.</li>
+<li><strong>PR #206910</strong> Thanks @daniel-lxs.</li>
+<li><strong>PR #207091</strong> Thanks @obviyus.</li>
+<li><strong>PR #208072</strong> Thanks @daniel-lxs.</li>
+<li><strong>PR #209107</strong> Thanks @vincentkoc.</li>
+<li><strong>PR #207126</strong> Thanks @vyctorbrzezowski.</li>
+<li><strong>PR #188147</strong> Thanks @vyctorbrzezowski.</li>
+<li><strong>PR #208406</strong> Thanks @freeqaz-openai.</li>
+<li><strong>PR #208598</strong> Thanks @daniel-lxs.</li>
+<li><strong>PR #208555</strong> Thanks @vyctorbrzezowski.</li>
+<li><strong>PR #208736</strong> Thanks @obviyus.</li>
+<li><strong>PR #163268</strong> Thanks @scotthuang and @obviyus.</li>
+<li><strong>PR #208742</strong> Thanks @daniel-lxs.</li>
+<li><strong>PR #208710</strong> Thanks @daniel-lxs.</li>
+<li><strong>PR #208841</strong> Related #208716. Thanks @daniel-lxs and @SimonAIbot.</li>
+<li><strong>PR #208821</strong> Thanks @leapdragon and @obviyus.</li>
+<li><strong>PR #208893</strong> Thanks @obviyus.</li>
+<li><strong>PR #209058</strong> Thanks @daniel-lxs.</li>
+<li><strong>PR #208713</strong> Related #208676. Thanks @daniel-lxs and @michaeljgood71.</li>
+<li><strong>PR #209108</strong> Thanks @daniel-lxs.</li>
+<li><strong>PR #209234</strong> Thanks @daniel-lxs.</li>
+<li><strong>PR #209215</strong> Thanks @daniel-lxs.</li>
+<li><strong>PR #209426</strong> Thanks @daniel-lxs.</li>
+<li><strong>PR #209222</strong> Thanks @daniel-lxs.</li>
+<li><strong>PR #209443</strong> Thanks @vincentkoc.</li>
+<li><strong>PR #208768</strong> Thanks @daniel-lxs.</li>
+<li><strong>PR #209537</strong> Thanks @hannesrudolph.</li>
+<li><strong>PR #209072</strong> Related #208707. Thanks @daniel-lxs and @honki12345.</li>
+<li><strong>PR #209438</strong> Thanks @daniel-lxs.</li>
+<li><strong>PR #209477</strong> Thanks @daniel-lxs.</li>
+<li><strong>PR #209545</strong> Thanks @vincentkoc.</li>
+<li><strong>PR #208822</strong> Thanks @vincentkoc.</li>
+<li><strong>PR #209061</strong> Related #209053. Thanks @daniel-lxs.</li>
+<li><strong>PR #208963</strong> Related #208894. Thanks @daniel-lxs.</li>
+<li><strong>PR #209052</strong> Thanks @daniel-lxs.</li>
+<li><strong>PR #208540</strong> Thanks @daniel-lxs.</li>
+<li><strong>PR #209126</strong> Thanks @daniel-lxs.</li>
+<li><strong>PR #209237</strong> Thanks @daniel-lxs.</li>
+<li><strong>PR #209278</strong> Thanks @daniel-lxs.</li>
+<li><strong>PR #209325</strong> Thanks @VACInc.</li>
+<li><strong>PR #209441</strong> Thanks @daniel-lxs.</li>
+<li><strong>PR #209468</strong> Thanks @obviyus.</li>
+<li><strong>PR #209510</strong> Related #209461. Thanks @daniel-lxs and @DonnieFi.</li>
+<li><strong>PR #206218</strong> Related #206215. Thanks @DasX.</li>
+<li><strong>PR #208868</strong> Thanks @daniel-lxs.</li>
+<li><strong>PR #196089</strong> Related #196017. Thanks @arcabotai and @juanmanuelramallo.</li>
+<li><strong>PR #193024</strong> Thanks @GoatInAHat and @freeqaz-openai.</li>
+<li><strong>PR #208197</strong> Thanks @freeqaz-openai.</li>
+<li><strong>PR #208739</strong> Thanks @daniel-lxs.</li>
+<li><strong>PR #208793</strong> Thanks @daniel-lxs.</li>
+<li><strong>PR #208918</strong> Thanks @obviyus.</li>
+<li><strong>PR #172912</strong> Related #121617. Authored by @steipete. Thanks @xydigit-zt and @ccbridle.</li>
+<li><strong>PR #209379</strong> Thanks @daniel-lxs.</li>
+<li><strong>PR #196092</strong> Related #195856. Thanks @Marvinthebored, @Peetiegonzalez, @jalehman, and @obviyus.</li>
+<li><strong>PR #209518</strong> Thanks @vincentkoc.</li>
+<li><strong>PR #188798</strong> Related #188134. Thanks @RomneyDa and @jeffjhunter.</li>
+<li><strong>PR #208886</strong> Thanks @obviyus.</li>
+<li><strong>PR #209012</strong> Thanks @daniel-lxs.</li>
+<li><strong>PR #206821</strong> Thanks @freeqaz-openai.</li>
+<li><strong>PR #209000</strong> Thanks @daniel-lxs.</li>
+<li><strong>PR #208792</strong> Thanks @obviyus.</li>
+<li><strong>PR #198202</strong> Related #198189. Thanks @Marvinthebored and @obviyus.</li>
+<li><strong>PR #208259</strong> Thanks @obviyus.</li>
+<li><strong>PR #208317</strong> Thanks @daniel-lxs.</li>
+<li><strong>PR #208646</strong> Thanks @obviyus.</li>
+<li><strong>PR #208610</strong> Thanks @VACInc.</li>
+<li><strong>PR #208090</strong> Thanks @vyctorbrzezowski.</li>
+<li><strong>PR #208847</strong> Thanks @vincentkoc.</li>
+<li><strong>PR #207991</strong> Thanks @vyctorbrzezowski.</li>
+<li><strong>PR #208714</strong> Thanks @VACInc.</li>
+<li><strong>PR #208400</strong> Thanks @daniel-lxs.</li>
+</ul>
+]]></content:encoded>
+        </item>
         <item>
             <title><![CDATA[openclaw 2026.12.1]]></title>
             <link>https://github.com/openclaw/openclaw/releases/tag/v2026.12.1</link>
@@ -21184,72 +22030,6 @@ the hundreds-row audit.</p>
 <li>plugin ClawHub bootstrap: not needed</li>
 <li>OpenClaw npm publish: <a href="https://github.com/openclaw/openclaw/actions/runs/38139501964">https://github.com/openclaw/openclaw/actions/runs/38139501964</a></li>
 <li>npm Telegram beta E2E: not supplied</li>
-</ul>
-]]></content:encoded>
-        </item>
-        <item>
-            <title><![CDATA[openclaw 2026.10.1]]></title>
-            <link>https://github.com/openclaw/openclaw/releases/tag/v2026.10.1</link>
-            <guid>https://github.com/openclaw/openclaw/releases/tag/v2026.10.1</guid>
-            <pubDate>Sat, 10 Oct 2026 23:54:03 GMT</pubDate>
-            <description><![CDATA[<!-- openclaw-release-publication:docs-v1 -->
-
-<h2>OpenClaw v2026.10.1</h2>
-<p>3,055 commits · 2,425 pull requests · 402 contributors</p>
-<h3>Changes included in this release</h3>
-<p>The release notes and changelog contain the same content, presented in two formats:</p>
-<ul>
-<li><a href="https://docs.openclaw.ai/releases/2026.10.1">Release notes</a> — formatted for people, with expandable sections.</li>
-<li><a href="https://raw.githubusercontent.com/openclaw/openclaw/main/CHANGELOG/2026.10.1.md">Changelog</a> — plain Markdown for AI agents and tools.</li>
-</ul>
-<h3>Thanks</h3>
-<p><a href="https://github.com/100yenadmin">@100yenadmin</a> <a href="https://github.com/51Google">@51Google</a> <a href="https://github.com/609NFT">@609NFT</a> <a href="https://github.com/A1fred-AI">@A1fred-AI</a> <a href="https://github.com/abacha">@abacha</a> <a href="https://github.com/adamamzalag">@adamamzalag</a> <a href="https://github.com/adamczhang">@adamczhang</a> <a href="https://github.com/addyCooks">@addyCooks</a> <a href="https://github.com/adele-with-a-b">@adele-with-a-b</a> <a href="https://github.com/adembektas">@adembektas</a> <a href="https://github.com/aikohoshinoai-prog">@aikohoshinoai-prog</a> <a href="https://github.com/akennedytog">@akennedytog</a> <a href="https://github.com/akrosliving">@akrosliving</a> <a href="https://github.com/Alex-vonAllmen">@Alex-vonAllmen</a> <a href="https://github.com/alexeysophia">@alexeysophia</a> <a href="https://github.com/alexph-dev">@alexph-dev</a> <a href="https://github.com/alfred429">@alfred429</a> <a href="https://github.com/ali-log">@ali-log</a> <a href="https://github.com/Alix-007">@Alix-007</a> <a href="https://github.com/alkor2000">@alkor2000</a> <a href="https://github.com/altaywtf">@altaywtf</a> <a href="https://github.com/AmelioMansour">@AmelioMansour</a> <a href="https://github.com/amittell">@amittell</a> <a href="https://github.com/andersonjeccel">@andersonjeccel</a> <a href="https://github.com/aniketkrs">@aniketkrs</a> <a href="https://github.com/aniruddhaadak80">@aniruddhaadak80</a> <a href="https://github.com/anyech">@anyech</a> <a href="https://github.com/aounakram">@aounakram</a> <a href="https://github.com/armstrongsam25">@armstrongsam25</a> <a href="https://github.com/aron-intframe">@aron-intframe</a> <a href="https://github.com/Arslan-Mehmood1">@Arslan-Mehmood1</a> <a href="https://github.com/ashleywolf">@ashleywolf</a> <a href="https://github.com/asikorskiy">@asikorskiy</a> <a href="https://github.com/aspalagin">@aspalagin</a> <a href="https://github.com/astra-openclaw">@astra-openclaw</a> <a href="https://github.com/avirtudazo-officeconnect">@avirtudazo-officeconnect</a> <a href="https://github.com/awss1i">@awss1i</a> <a href="https://github.com/axeg0">@axeg0</a> <a href="https://github.com/axiom-ncis">@axiom-ncis</a> <a href="https://github.com/ayaangazali">@ayaangazali</a> <a href="https://github.com/ayoakouh">@ayoakouh</a> <a href="https://github.com/Ayushdevo">@Ayushdevo</a> <a href="https://github.com/azuretek">@azuretek</a> <a href="https://github.com/b4rRa">@b4rRa</a> <a href="https://github.com/Bartok9">@Bartok9</a> <a href="https://github.com/Baumus">@Baumus</a> <a href="https://github.com/big-hill">@big-hill</a> <a href="https://github.com/BillBOT33">@BillBOT33</a> <a href="https://github.com/bipolar84">@bipolar84</a> <a href="https://github.com/boeingchoco">@boeingchoco</a> <a href="https://github.com/brainatworkharris">@brainatworkharris</a> <a href="https://github.com/brandon-julio-t">@brandon-julio-t</a> <a href="https://github.com/bulingbuling688">@bulingbuling688</a> <a href="https://github.com/carlosjarenom">@carlosjarenom</a> <a href="https://github.com/catnipluss">@catnipluss</a> <a href="https://github.com/cbhawthorne84">@cbhawthorne84</a> <a href="https://github.com/ceckert">@ceckert</a> <a href="https://github.com/cestercian">@cestercian</a> <a href="https://github.com/CHAESH">@CHAESH</a> <a href="https://github.com/chaitongxue">@chaitongxue</a> <a href="https://github.com/changeroa">@changeroa</a> <a href="https://github.com/ChenGuoShun1979">@ChenGuoShun1979</a> <a href="https://github.com/chffhc">@chffhc</a> <a href="https://github.com/chiyunshen">@chiyunshen</a> <a href="https://github.com/chopin-op60">@chopin-op60</a> <a href="https://github.com/ChuLaiTheGreat">@ChuLaiTheGreat</a> <a href="https://github.com/cjn119-ui">@cjn119-ui</a> <a href="https://github.com/cknzraposo">@cknzraposo</a> <a href="https://github.com/cmillwat">@cmillwat</a> <a href="https://github.com/cmrstudio56">@cmrstudio56</a> <a href="https://github.com/Colton-Harris">@Colton-Harris</a> <a href="https://github.com/Conan-Scott">@Conan-Scott</a> <a href="https://github.com/coygeek">@coygeek</a> <a href="https://github.com/cunzai007-hub">@cunzai007-hub</a> <a href="https://github.com/danieljimz">@danieljimz</a> <a href="https://github.com/dankarization">@dankarization</a> <a href="https://github.com/dapangkai11">@dapangkai11</a> <a href="https://github.com/DarkJuanFra">@DarkJuanFra</a> <a href="https://github.com/DasX">@DasX</a> <a href="https://github.com/datus1982">@datus1982</a> <a href="https://github.com/DaveFan-NCHC">@DaveFan-NCHC</a> <a href="https://github.com/davidcittadini">@davidcittadini</a> <a href="https://github.com/deepujain">@deepujain</a> <a href="https://github.com/Deregtx">@Deregtx</a> <a href="https://github.com/dh-js">@dh-js</a> <a href="https://github.com/DonnieFi">@DonnieFi</a> <a href="https://github.com/dori-jitter">@dori-jitter</a> <a href="https://github.com/dprev">@dprev</a> <a href="https://github.com/drakeo338">@drakeo338</a> <a href="https://github.com/Dylanzhang1128">@Dylanzhang1128</a> <a href="https://github.com/eddiekk">@eddiekk</a> <a href="https://github.com/ekinnee">@ekinnee</a> <a href="https://github.com/eleqtrizit">@eleqtrizit</a> <a href="https://github.com/eltonwf-del">@eltonwf-del</a> <a href="https://github.com/elvisquirino">@elvisquirino</a> <a href="https://github.com/EmisvaldoSilva">@EmisvaldoSilva</a> <a href="https://github.com/EndeavorPioneer">@EndeavorPioneer</a> <a href="https://github.com/ericcaiwx-star">@ericcaiwx-star</a> <a href="https://github.com/ericcurtin">@ericcurtin</a> <a href="https://github.com/etzelm">@etzelm</a> <a href="https://github.com/eugifa">@eugifa</a> <a href="https://github.com/exGeni">@exGeni</a> <a href="https://github.com/farisoftfry">@farisoftfry</a> <a href="https://github.com/fede-kamel">@fede-kamel</a> <a href="https://github.com/FelixIsaac">@FelixIsaac</a> <a href="https://github.com/fenglanhua">@fenglanhua</a> <a href="https://github.com/Finn763">@Finn763</a> <a href="https://github.com/FlagshipClaw">@FlagshipClaw</a> <a href="https://github.com/Flakedict">@Flakedict</a> <a href="https://github.com/frankhli843">@frankhli843</a> <a href="https://github.com/Frosmans">@Frosmans</a> <a href="https://github.com/FtlC-ian">@FtlC-ian</a> <a href="https://github.com/fuller-stack-dev">@fuller-stack-dev</a> <a href="https://github.com/g0st1n">@g0st1n</a> <a href="https://github.com/g62nkcx4q7-wq">@g62nkcx4q7-wq</a> <a href="https://github.com/Gabrielnkl">@Gabrielnkl</a> <a href="https://github.com/galiniliev">@galiniliev</a> <a href="https://github.com/ghowkay">@ghowkay</a> <a href="https://github.com/Giannoulakos">@Giannoulakos</a> <a href="https://github.com/giodl73">@giodl73</a> <a href="https://github.com/giodl73-repo">@giodl73-repo</a> <a href="https://github.com/glaiveai">@glaiveai</a> <a href="https://github.com/glebsergeevich">@glebsergeevich</a> <a href="https://github.com/GodBlf">@GodBlf</a> <a href="https://github.com/GoDiao">@GoDiao</a> <a href="https://github.com/godinpt-floada">@godinpt-floada</a> <a href="https://github.com/gokay-ai">@gokay-ai</a> <a href="https://github.com/GoldArowana">@GoldArowana</a> <a href="https://github.com/gollymashed">@gollymashed</a> <a href="https://github.com/goncalonc">@goncalonc</a> <a href="https://github.com/goutamadwant">@goutamadwant</a> <a href="https://github.com/griswomw2">@griswomw2</a> <a href="https://github.com/grtninja">@grtninja</a> <a href="https://github.com/hailongguo0530-alt">@hailongguo0530-alt</a> <a href="https://github.com/hannesrudolph">@hannesrudolph</a> <a href="https://github.com/hannnnn-l">@hannnnn-l</a> <a href="https://github.com/hansraj316">@hansraj316</a> <a href="https://github.com/harshitgupta31415">@harshitgupta31415</a> <a href="https://github.com/hartmark">@hartmark</a> <a href="https://github.com/hartra344">@hartra344</a> <a href="https://github.com/Harvey-XuH">@Harvey-XuH</a> <a href="https://github.com/hawkit">@hawkit</a> <a href="https://github.com/he-yufeng">@he-yufeng</a> <a href="https://github.com/hewal-dev">@hewal-dev</a> <a href="https://github.com/hogawa000">@hogawa000</a> <a href="https://github.com/holgergruenhagen">@holgergruenhagen</a> <a href="https://github.com/hotfemale">@hotfemale</a> <a href="https://github.com/hpyhandsome">@hpyhandsome</a> <a href="https://github.com/hrp6vv9mwr-glitch">@hrp6vv9mwr-glitch</a> <a href="https://github.com/hshs38033-cmd">@hshs38033-cmd</a> <a href="https://github.com/hubofvalley">@hubofvalley</a> <a href="https://github.com/HunterStile">@HunterStile</a> <a href="https://github.com/hxy91819">@hxy91819</a> <a href="https://github.com/iancollyer87">@iancollyer87</a> <a href="https://github.com/ignamiranda">@ignamiranda</a> <a href="https://github.com/iJaack">@iJaack</a> <a href="https://github.com/imabotone-ui">@imabotone-ui</a> <a href="https://github.com/ioannis-giannoulakos">@ioannis-giannoulakos</a> <a href="https://github.com/Irish-Joseph">@Irish-Joseph</a> <a href="https://github.com/islandpreneur007">@islandpreneur007</a> <a href="https://github.com/IstiqlalBhat">@IstiqlalBhat</a> <a href="https://github.com/itayzit">@itayzit</a> <a href="https://github.com/ivan-magda">@ivan-magda</a> <a href="https://github.com/IWhatsskill">@IWhatsskill</a> <a href="https://github.com/izrl613">@izrl613</a> <a href="https://github.com/jacobtomlinson">@jacobtomlinson</a> <a href="https://github.com/JakeBotFleet">@JakeBotFleet</a> <a href="https://github.com/JakeMalis">@JakeMalis</a> <a href="https://github.com/jalehman">@jalehman</a> <a href="https://github.com/jamiezigelbaum">@jamiezigelbaum</a> <a href="https://github.com/jarimustonen">@jarimustonen</a> <a href="https://github.com/Jarvis-Baba">@Jarvis-Baba</a> <a href="https://github.com/jasdeepohri-max">@jasdeepohri-max</a> <a href="https://github.com/jason-allen-oneal">@jason-allen-oneal</a> <a href="https://github.com/jayzhou2309">@jayzhou2309</a> <a href="https://github.com/jbfranklin">@jbfranklin</a> <a href="https://github.com/JD8855122">@JD8855122</a> <a href="https://github.com/Jeehut">@Jeehut</a> <a href="https://github.com/jesse-merhi">@jesse-merhi</a> <a href="https://github.com/jgs-jeeves">@jgs-jeeves</a> <a href="https://github.com/jj5638521">@jj5638521</a> <a href="https://github.com/jjjhenriksen">@jjjhenriksen</a> <a href="https://github.com/jlapenna">@jlapenna</a> <a href="https://github.com/jm9151821">@jm9151821</a> <a href="https://github.com/jocojolo">@jocojolo</a> <a href="https://github.com/joelwp">@joelwp</a> <a href="https://github.com/jonathanlindsay">@jonathanlindsay</a> <a href="https://github.com/joryirving">@joryirving</a> <a href="https://github.com/joshavant">@joshavant</a> <a href="https://github.com/JuampiHernandez">@JuampiHernandez</a> <a href="https://github.com/juyterman1000">@juyterman1000</a> <a href="https://github.com/kazuyuki-eguchi">@kazuyuki-eguchi</a> <a href="https://github.com/kenmege">@kenmege</a> <a href="https://github.com/kevin2966n">@kevin2966n</a> <a href="https://github.com/Kimiyu-186">@Kimiyu-186</a> <a href="https://github.com/KirDE">@KirDE</a> <a href="https://github.com/kirylh">@kirylh</a> <a href="https://github.com/klabir">@klabir</a> <a href="https://github.com/KoalaShen">@KoalaShen</a> <a href="https://github.com/krissding">@krissding</a> <a href="https://github.com/krumch">@krumch</a> <a href="https://github.com/laurentschwartz">@laurentschwartz</a> <a href="https://github.com/leoreq">@leoreq</a> <a href="https://github.com/LifeViwer">@LifeViwer</a> <a href="https://github.com/LinzeShi">@LinzeShi</a> <a href="https://github.com/LiuwqGit">@LiuwqGit</a> <a href="https://github.com/LLagoon3">@LLagoon3</a> <a href="https://github.com/louria">@louria</a> <a href="https://github.com/love-ai-open-source">@love-ai-open-source</a> <a href="https://github.com/lshamash">@lshamash</a> <a href="https://github.com/Ludwigtheo0815">@Ludwigtheo0815</a> <a href="https://github.com/ly85206559">@ly85206559</a> <a href="https://github.com/MaikiMolto">@MaikiMolto</a> <a href="https://github.com/marcoschierhorn">@marcoschierhorn</a> <a href="https://github.com/marctomas-png">@marctomas-png</a> <a href="https://github.com/MarkMa84">@MarkMa84</a> <a href="https://github.com/markoub">@markoub</a> <a href="https://github.com/martinderm">@martinderm</a> <a href="https://github.com/Marvinthebored">@Marvinthebored</a> <a href="https://github.com/masatohoshino">@masatohoshino</a> <a href="https://github.com/MasterSwords1">@MasterSwords1</a> <a href="https://github.com/matthematics1137">@matthematics1137</a> <a href="https://github.com/matthewmoroz">@matthewmoroz</a> <a href="https://github.com/maxpuppet">@maxpuppet</a> <a href="https://github.com/mbelinky">@mbelinky</a> <a href="https://github.com/MertBasar0">@MertBasar0</a> <a href="https://github.com/mgr-nick">@mgr-nick</a> <a href="https://github.com/mick-lu-lingyue">@mick-lu-lingyue</a> <a href="https://github.com/miguelarios">@miguelarios</a> <a href="https://github.com/miguelbranco80">@miguelbranco80</a> <a href="https://github.com/miguelpt2026">@miguelpt2026</a> <a href="https://github.com/MikyWang">@MikyWang</a> <a href="https://github.com/mmaps">@mmaps</a> <a href="https://github.com/MoerAI">@MoerAI</a> <a href="https://github.com/monde">@monde</a> <a href="https://github.com/Monkeykingll">@Monkeykingll</a> <a href="https://github.com/mpquemel">@mpquemel</a> <a href="https://github.com/mrzeepek">@mrzeepek</a> <a href="https://github.com/nachoratico-source">@nachoratico-source</a> <a href="https://github.com/namest504">@namest504</a> <a href="https://github.com/nancymx-dev">@nancymx-dev</a> <a href="https://github.com/nano-richtera">@nano-richtera</a> <a href="https://github.com/nashtu3000">@nashtu3000</a> <a href="https://github.com/ndakota79">@ndakota79</a> <a href="https://github.com/Nehanth">@Nehanth</a> <a href="https://github.com/neilofneils404">@neilofneils404</a> <a href="https://github.com/nessim-liamani">@nessim-liamani</a> <a href="https://github.com/ngominhduc263">@ngominhduc263</a> <a href="https://github.com/NianJiuZst">@NianJiuZst</a> <a href="https://github.com/NickM83">@NickM83</a> <a href="https://github.com/nikosml">@nikosml</a> <a href="https://github.com/nimarosa">@nimarosa</a> <a href="https://github.com/nkarkare">@nkarkare</a> <a href="https://github.com/nocodet888-arch">@nocodet888-arch</a> <a href="https://github.com/NovaUnboundAi">@NovaUnboundAi</a> <a href="https://github.com/nwang783">@nwang783</a> <a href="https://github.com/nweishar">@nweishar</a> <a href="https://github.com/obnoxious2011-cmd">@obnoxious2011-cmd</a> <a href="https://github.com/obviyus">@obviyus</a> <a href="https://github.com/oc-jarvis">@oc-jarvis</a> <a href="https://github.com/odrodash">@odrodash</a> <a href="https://github.com/Oldrich333">@Oldrich333</a> <a href="https://github.com/Olli0103">@Olli0103</a> <a href="https://github.com/oNo500">@oNo500</a> <a href="https://github.com/ooiuuii">@ooiuuii</a> <a href="https://github.com/oscarsixsecllc">@oscarsixsecllc</a> <a href="https://github.com/oxen-horse">@oxen-horse</a> <a href="https://github.com/oywino">@oywino</a> <a href="https://github.com/Patrick-Erichsen">@Patrick-Erichsen</a> <a href="https://github.com/paulcam206">@paulcam206</a> <a href="https://github.com/PaulClawitzki">@PaulClawitzki</a> <a href="https://github.com/paulotvlincelia">@paulotvlincelia</a> <a href="https://github.com/paweldrozd">@paweldrozd</a> <a href="https://github.com/Peetiegonzalez">@Peetiegonzalez</a> <a href="https://github.com/PennyVibe">@PennyVibe</a> <a href="https://github.com/percilabs">@percilabs</a> <a href="https://github.com/personaltrainerkoichan">@personaltrainerkoichan</a> <a href="https://github.com/pibur">@pibur</a> <a href="https://github.com/ploy-elison">@ploy-elison</a> <a href="https://github.com/PollyBot13">@PollyBot13</a> <a href="https://github.com/postoso">@postoso</a> <a href="https://github.com/potterdigital">@potterdigital</a> <a href="https://github.com/priyabrataedu-droid">@priyabrataedu-droid</a> <a href="https://github.com/produtoramaxvision">@produtoramaxvision</a> <a href="https://github.com/qingminglong">@qingminglong</a> <a href="https://github.com/R3NK0R">@R3NK0R</a> <a href="https://github.com/Ram-G">@Ram-G</a> <a href="https://github.com/ranukadf82-hub">@ranukadf82-hub</a> <a href="https://github.com/Raven-Gt">@Raven-Gt</a> <a href="https://github.com/rebarshop-24">@rebarshop-24</a> <a href="https://github.com/RileyJJY">@RileyJJY</a> <a href="https://github.com/ringbe-cyber">@ringbe-cyber</a> <a href="https://github.com/robburke">@robburke</a> <a href="https://github.com/RomneyDa">@RomneyDa</a> <a href="https://github.com/roslinmahmud">@roslinmahmud</a> <a href="https://github.com/rosmiroslav-create">@rosmiroslav-create</a> <a href="https://github.com/Rotocruz">@Rotocruz</a> <a href="https://github.com/rtfcv">@rtfcv</a> <a href="https://github.com/ruel225">@ruel225</a> <a href="https://github.com/RuiCatalao7">@RuiCatalao7</a> <a href="https://github.com/RvsL">@RvsL</a> <a href="https://github.com/RXQ6">@RXQ6</a> <a href="https://github.com/ryan-dyer-sp">@ryan-dyer-sp</a> <a href="https://github.com/sahilsatralkar">@sahilsatralkar</a> <a href="https://github.com/saizero-dr">@saizero-dr</a> <a href="https://github.com/sallyom">@sallyom</a> <a href="https://github.com/samadarsh">@samadarsh</a> <a href="https://github.com/sasan1200">@sasan1200</a> <a href="https://github.com/ScientificProgrammer">@ScientificProgrammer</a> <a href="https://github.com/scotthuang">@scotthuang</a> <a href="https://github.com/sercada">@sercada</a> <a href="https://github.com/serg0x">@serg0x</a> <a href="https://github.com/sergiorodriguez-sudo">@sergiorodriguez-sudo</a> <a href="https://github.com/shadow-enthusiast">@shadow-enthusiast</a> <a href="https://github.com/shailaja-bot">@shailaja-bot</a> <a href="https://github.com/shakkernerd">@shakkernerd</a> <a href="https://github.com/shanselman">@shanselman</a> <a href="https://github.com/Shenrui-Ma">@Shenrui-Ma</a> <a href="https://github.com/sjf">@sjf</a> <a href="https://github.com/sjf-oa">@sjf-oa</a> <a href="https://github.com/slinkoff">@slinkoff</a> <a href="https://github.com/SMF12138">@SMF12138</a> <a href="https://github.com/smoe">@smoe</a> <a href="https://github.com/song-jia">@song-jia</a> <a href="https://github.com/sonofakel">@sonofakel</a> <a href="https://github.com/SparcleAI">@SparcleAI</a> <a href="https://github.com/Spheresta">@Spheresta</a> <a href="https://github.com/spunzon">@spunzon</a> <a href="https://github.com/stackingrockss">@stackingrockss</a> <a href="https://github.com/stbtyx747">@stbtyx747</a> <a href="https://github.com/steipete">@steipete</a> <a href="https://github.com/StevenKrebs">@StevenKrebs</a> <a href="https://github.com/stevenlee-oai">@stevenlee-oai</a> <a href="https://github.com/Stronggenetics">@Stronggenetics</a> <a href="https://github.com/stuart-minion-ai">@stuart-minion-ai</a> <a href="https://github.com/stunt4711">@stunt4711</a> <a href="https://github.com/sunhsiao">@sunhsiao</a> <a href="https://github.com/suninweb">@suninweb</a> <a href="https://github.com/sunlit-deng">@sunlit-deng</a> <a href="https://github.com/SunnyShu0925">@SunnyShu0925</a> <a href="https://github.com/SuperMarioYL">@SuperMarioYL</a> <a href="https://github.com/swampgorilla">@swampgorilla</a> <a href="https://github.com/sxh313">@sxh313</a> <a href="https://github.com/szef-svg">@szef-svg</a> <a href="https://github.com/taihartman">@taihartman</a> <a href="https://github.com/Takhoffman">@Takhoffman</a> <a href="https://github.com/taoxia255-del">@taoxia255-del</a> <a href="https://github.com/TeaCup404">@TeaCup404</a> <a href="https://github.com/tedassur">@tedassur</a> <a href="https://github.com/Thinkscape">@Thinkscape</a> <a href="https://github.com/tianhaotian">@tianhaotian</a> <a href="https://github.com/todddickerson">@todddickerson</a> <a href="https://github.com/tommyfive">@tommyfive</a> <a href="https://github.com/Tosko4">@Tosko4</a> <a href="https://github.com/travellingsoldier85">@travellingsoldier85</a> <a href="https://github.com/TrevorDGreen33">@TrevorDGreen33</a> <a href="https://github.com/triciah73">@triciah73</a> <a href="https://github.com/ttcmourao">@ttcmourao</a> <a href="https://github.com/Twilight-Networks">@Twilight-Networks</a> <a href="https://github.com/utesara">@utesara</a> <a href="https://github.com/VACInc">@VACInc</a> <a href="https://github.com/vanecook">@vanecook</a> <a href="https://github.com/veritasaiflows-cell">@veritasaiflows-cell</a> <a href="https://github.com/vicary">@vicary</a> <a href="https://github.com/victor-gurbani">@victor-gurbani</a> <a href="https://github.com/vincentkoc">@vincentkoc</a> <a href="https://github.com/vinsew">@vinsew</a> <a href="https://github.com/vyctorbrzezowski">@vyctorbrzezowski</a> <a href="https://github.com/wakqasahmed">@wakqasahmed</a> <a href="https://github.com/wangmiao0668000666">@wangmiao0668000666</a> <a href="https://github.com/wangyan2026">@wangyan2026</a> <a href="https://github.com/wave-workflow">@wave-workflow</a> <a href="https://github.com/waynegault">@waynegault</a> <a href="https://github.com/webdood">@webdood</a> <a href="https://github.com/wenwenxiong">@wenwenxiong</a> <a href="https://github.com/WG-Mojo">@WG-Mojo</a> <a href="https://github.com/WhitenessTiger">@WhitenessTiger</a> <a href="https://github.com/winddd666">@winddd666</a> <a href="https://github.com/wlassalle724">@wlassalle724</a> <a href="https://github.com/wuwo2119">@wuwo2119</a> <a href="https://github.com/wynxo">@wynxo</a> <a href="https://github.com/xialonglee">@xialonglee</a> <a href="https://github.com/xiao398008">@xiao398008</a> <a href="https://github.com/xilopaint">@xilopaint</a> <a href="https://github.com/xXG0DLessXx">@xXG0DLessXx</a> <a href="https://github.com/xydigitLybnnnn">@xydigitLybnnnn</a> <a href="https://github.com/yaohd100">@yaohd100</a> <a href="https://github.com/yashas-13">@yashas-13</a> <a href="https://github.com/yetval">@yetval</a> <a href="https://github.com/Yigtwxx">@Yigtwxx</a> <a href="https://github.com/yihan331313">@yihan331313</a> <a href="https://github.com/yoyo837">@yoyo837</a> <a href="https://github.com/ysumatta">@ysumatta</a> <a href="https://github.com/yu-xin-c">@yu-xin-c</a> <a href="https://github.com/Yun-0000">@Yun-0000</a> <a href="https://github.com/yunligou711-commits">@yunligou711-commits</a> <a href="https://github.com/zachisfine">@zachisfine</a> <a href="https://github.com/zhangguiping-xydt">@zhangguiping-xydt</a> <a href="https://github.com/zhangming678">@zhangming678</a> <a href="https://github.com/zhyx1996">@zhyx1996</a> <a href="https://github.com/zouxiao777">@zouxiao777</a> <a href="https://github.com/zyz619963502zyz">@zyz619963502zyz</a></p>
-<h3>Release verification</h3>
-<ul>
-<li>npm package: <a href="https://www.npmjs.com/package/openclaw/v/2026.10.1">https://www.npmjs.com/package/openclaw/v/2026.10.1</a></li>
-<li>registry tarball: <a href="https://registry.npmjs.org/openclaw/-/openclaw-2026.10.1.tgz">https://registry.npmjs.org/openclaw/-/openclaw-2026.10.1.tgz</a></li>
-<li>integrity: <code>sha512-C072/lxy83KP1nMCnJbipr4O+EtIR9XXbjzQFM+ol7VE5ci2MkKk5XTxfSG70jxpEVaGFeXcEmObHxR/ZHLdHw==</code></li>
-<li>release SHA: <code>e178c39e9aae3fa440735217f9aef9574f286677</code></li>
-<li>full release CI report: <a href="https://github.com/openclaw/releases/blob/main/evidence/2026.10.1/release-evidence.md">https://github.com/openclaw/releases/blob/main/evidence/2026.10.1/release-evidence.md</a></li>
-<li>release publish: <a href="https://github.com/openclaw/openclaw/actions/runs/38095688873">https://github.com/openclaw/openclaw/actions/runs/38095688873</a></li>
-<li>npm preflight: <a href="https://github.com/openclaw/openclaw/actions/runs/38073515874">https://github.com/openclaw/openclaw/actions/runs/38073515874</a></li>
-<li>full release validation: <a href="https://github.com/openclaw/openclaw/actions/runs/38073132248">https://github.com/openclaw/openclaw/actions/runs/38073132248</a></li>
-<li>plugin npm publish: <a href="https://github.com/openclaw/openclaw/actions/runs/38096133326">https://github.com/openclaw/openclaw/actions/runs/38096133326</a></li>
-<li>plugin ClawHub publish: no normal OIDC candidates</li>
-<li>plugin ClawHub bootstrap: not needed</li>
-<li>OpenClaw npm publish: <a href="https://github.com/openclaw/openclaw/actions/runs/38091379224/attempts/1">https://github.com/openclaw/openclaw/actions/runs/38091379224/attempts/1</a></li>
-<li>npm Telegram beta E2E: not supplied</li>
-<li>Android APK: skipped — apps/android/version.json is 2026.8.2, release train is 2026.10.1; run pnpm android:version:pin -- --from-gateway before the next tag.</li>
-</ul>
-]]></description>
-            <content:encoded><![CDATA[<!-- openclaw-release-publication:docs-v1 -->
-
-<h2>OpenClaw v2026.10.1</h2>
-<p>3,055 commits · 2,425 pull requests · 402 contributors</p>
-<h3>Changes included in this release</h3>
-<p>The release notes and changelog contain the same content, presented in two formats:</p>
-<ul>
-<li><a href="https://docs.openclaw.ai/releases/2026.10.1">Release notes</a> — formatted for people, with expandable sections.</li>
-<li><a href="https://raw.githubusercontent.com/openclaw/openclaw/main/CHANGELOG/2026.10.1.md">Changelog</a> — plain Markdown for AI agents and tools.</li>
-</ul>
-<h3>Thanks</h3>
-<p><a href="https://github.com/100yenadmin">@100yenadmin</a> <a href="https://github.com/51Google">@51Google</a> <a href="https://github.com/609NFT">@609NFT</a> <a href="https://github.com/A1fred-AI">@A1fred-AI</a> <a href="https://github.com/abacha">@abacha</a> <a href="https://github.com/adamamzalag">@adamamzalag</a> <a href="https://github.com/adamczhang">@adamczhang</a> <a href="https://github.com/addyCooks">@addyCooks</a> <a href="https://github.com/adele-with-a-b">@adele-with-a-b</a> <a href="https://github.com/adembektas">@adembektas</a> <a href="https://github.com/aikohoshinoai-prog">@aikohoshinoai-prog</a> <a href="https://github.com/akennedytog">@akennedytog</a> <a href="https://github.com/akrosliving">@akrosliving</a> <a href="https://github.com/Alex-vonAllmen">@Alex-vonAllmen</a> <a href="https://github.com/alexeysophia">@alexeysophia</a> <a href="https://github.com/alexph-dev">@alexph-dev</a> <a href="https://github.com/alfred429">@alfred429</a> <a href="https://github.com/ali-log">@ali-log</a> <a href="https://github.com/Alix-007">@Alix-007</a> <a href="https://github.com/alkor2000">@alkor2000</a> <a href="https://github.com/altaywtf">@altaywtf</a> <a href="https://github.com/AmelioMansour">@AmelioMansour</a> <a href="https://github.com/amittell">@amittell</a> <a href="https://github.com/andersonjeccel">@andersonjeccel</a> <a href="https://github.com/aniketkrs">@aniketkrs</a> <a href="https://github.com/aniruddhaadak80">@aniruddhaadak80</a> <a href="https://github.com/anyech">@anyech</a> <a href="https://github.com/aounakram">@aounakram</a> <a href="https://github.com/armstrongsam25">@armstrongsam25</a> <a href="https://github.com/aron-intframe">@aron-intframe</a> <a href="https://github.com/Arslan-Mehmood1">@Arslan-Mehmood1</a> <a href="https://github.com/ashleywolf">@ashleywolf</a> <a href="https://github.com/asikorskiy">@asikorskiy</a> <a href="https://github.com/aspalagin">@aspalagin</a> <a href="https://github.com/astra-openclaw">@astra-openclaw</a> <a href="https://github.com/avirtudazo-officeconnect">@avirtudazo-officeconnect</a> <a href="https://github.com/awss1i">@awss1i</a> <a href="https://github.com/axeg0">@axeg0</a> <a href="https://github.com/axiom-ncis">@axiom-ncis</a> <a href="https://github.com/ayaangazali">@ayaangazali</a> <a href="https://github.com/ayoakouh">@ayoakouh</a> <a href="https://github.com/Ayushdevo">@Ayushdevo</a> <a href="https://github.com/azuretek">@azuretek</a> <a href="https://github.com/b4rRa">@b4rRa</a> <a href="https://github.com/Bartok9">@Bartok9</a> <a href="https://github.com/Baumus">@Baumus</a> <a href="https://github.com/big-hill">@big-hill</a> <a href="https://github.com/BillBOT33">@BillBOT33</a> <a href="https://github.com/bipolar84">@bipolar84</a> <a href="https://github.com/boeingchoco">@boeingchoco</a> <a href="https://github.com/brainatworkharris">@brainatworkharris</a> <a href="https://github.com/brandon-julio-t">@brandon-julio-t</a> <a href="https://github.com/bulingbuling688">@bulingbuling688</a> <a href="https://github.com/carlosjarenom">@carlosjarenom</a> <a href="https://github.com/catnipluss">@catnipluss</a> <a href="https://github.com/cbhawthorne84">@cbhawthorne84</a> <a href="https://github.com/ceckert">@ceckert</a> <a href="https://github.com/cestercian">@cestercian</a> <a href="https://github.com/CHAESH">@CHAESH</a> <a href="https://github.com/chaitongxue">@chaitongxue</a> <a href="https://github.com/changeroa">@changeroa</a> <a href="https://github.com/ChenGuoShun1979">@ChenGuoShun1979</a> <a href="https://github.com/chffhc">@chffhc</a> <a href="https://github.com/chiyunshen">@chiyunshen</a> <a href="https://github.com/chopin-op60">@chopin-op60</a> <a href="https://github.com/ChuLaiTheGreat">@ChuLaiTheGreat</a> <a href="https://github.com/cjn119-ui">@cjn119-ui</a> <a href="https://github.com/cknzraposo">@cknzraposo</a> <a href="https://github.com/cmillwat">@cmillwat</a> <a href="https://github.com/cmrstudio56">@cmrstudio56</a> <a href="https://github.com/Colton-Harris">@Colton-Harris</a> <a href="https://github.com/Conan-Scott">@Conan-Scott</a> <a href="https://github.com/coygeek">@coygeek</a> <a href="https://github.com/cunzai007-hub">@cunzai007-hub</a> <a href="https://github.com/danieljimz">@danieljimz</a> <a href="https://github.com/dankarization">@dankarization</a> <a href="https://github.com/dapangkai11">@dapangkai11</a> <a href="https://github.com/DarkJuanFra">@DarkJuanFra</a> <a href="https://github.com/DasX">@DasX</a> <a href="https://github.com/datus1982">@datus1982</a> <a href="https://github.com/DaveFan-NCHC">@DaveFan-NCHC</a> <a href="https://github.com/davidcittadini">@davidcittadini</a> <a href="https://github.com/deepujain">@deepujain</a> <a href="https://github.com/Deregtx">@Deregtx</a> <a href="https://github.com/dh-js">@dh-js</a> <a href="https://github.com/DonnieFi">@DonnieFi</a> <a href="https://github.com/dori-jitter">@dori-jitter</a> <a href="https://github.com/dprev">@dprev</a> <a href="https://github.com/drakeo338">@drakeo338</a> <a href="https://github.com/Dylanzhang1128">@Dylanzhang1128</a> <a href="https://github.com/eddiekk">@eddiekk</a> <a href="https://github.com/ekinnee">@ekinnee</a> <a href="https://github.com/eleqtrizit">@eleqtrizit</a> <a href="https://github.com/eltonwf-del">@eltonwf-del</a> <a href="https://github.com/elvisquirino">@elvisquirino</a> <a href="https://github.com/EmisvaldoSilva">@EmisvaldoSilva</a> <a href="https://github.com/EndeavorPioneer">@EndeavorPioneer</a> <a href="https://github.com/ericcaiwx-star">@ericcaiwx-star</a> <a href="https://github.com/ericcurtin">@ericcurtin</a> <a href="https://github.com/etzelm">@etzelm</a> <a href="https://github.com/eugifa">@eugifa</a> <a href="https://github.com/exGeni">@exGeni</a> <a href="https://github.com/farisoftfry">@farisoftfry</a> <a href="https://github.com/fede-kamel">@fede-kamel</a> <a href="https://github.com/FelixIsaac">@FelixIsaac</a> <a href="https://github.com/fenglanhua">@fenglanhua</a> <a href="https://github.com/Finn763">@Finn763</a> <a href="https://github.com/FlagshipClaw">@FlagshipClaw</a> <a href="https://github.com/Flakedict">@Flakedict</a> <a href="https://github.com/frankhli843">@frankhli843</a> <a href="https://github.com/Frosmans">@Frosmans</a> <a href="https://github.com/FtlC-ian">@FtlC-ian</a> <a href="https://github.com/fuller-stack-dev">@fuller-stack-dev</a> <a href="https://github.com/g0st1n">@g0st1n</a> <a href="https://github.com/g62nkcx4q7-wq">@g62nkcx4q7-wq</a> <a href="https://github.com/Gabrielnkl">@Gabrielnkl</a> <a href="https://github.com/galiniliev">@galiniliev</a> <a href="https://github.com/ghowkay">@ghowkay</a> <a href="https://github.com/Giannoulakos">@Giannoulakos</a> <a href="https://github.com/giodl73">@giodl73</a> <a href="https://github.com/giodl73-repo">@giodl73-repo</a> <a href="https://github.com/glaiveai">@glaiveai</a> <a href="https://github.com/glebsergeevich">@glebsergeevich</a> <a href="https://github.com/GodBlf">@GodBlf</a> <a href="https://github.com/GoDiao">@GoDiao</a> <a href="https://github.com/godinpt-floada">@godinpt-floada</a> <a href="https://github.com/gokay-ai">@gokay-ai</a> <a href="https://github.com/GoldArowana">@GoldArowana</a> <a href="https://github.com/gollymashed">@gollymashed</a> <a href="https://github.com/goncalonc">@goncalonc</a> <a href="https://github.com/goutamadwant">@goutamadwant</a> <a href="https://github.com/griswomw2">@griswomw2</a> <a href="https://github.com/grtninja">@grtninja</a> <a href="https://github.com/hailongguo0530-alt">@hailongguo0530-alt</a> <a href="https://github.com/hannesrudolph">@hannesrudolph</a> <a href="https://github.com/hannnnn-l">@hannnnn-l</a> <a href="https://github.com/hansraj316">@hansraj316</a> <a href="https://github.com/harshitgupta31415">@harshitgupta31415</a> <a href="https://github.com/hartmark">@hartmark</a> <a href="https://github.com/hartra344">@hartra344</a> <a href="https://github.com/Harvey-XuH">@Harvey-XuH</a> <a href="https://github.com/hawkit">@hawkit</a> <a href="https://github.com/he-yufeng">@he-yufeng</a> <a href="https://github.com/hewal-dev">@hewal-dev</a> <a href="https://github.com/hogawa000">@hogawa000</a> <a href="https://github.com/holgergruenhagen">@holgergruenhagen</a> <a href="https://github.com/hotfemale">@hotfemale</a> <a href="https://github.com/hpyhandsome">@hpyhandsome</a> <a href="https://github.com/hrp6vv9mwr-glitch">@hrp6vv9mwr-glitch</a> <a href="https://github.com/hshs38033-cmd">@hshs38033-cmd</a> <a href="https://github.com/hubofvalley">@hubofvalley</a> <a href="https://github.com/HunterStile">@HunterStile</a> <a href="https://github.com/hxy91819">@hxy91819</a> <a href="https://github.com/iancollyer87">@iancollyer87</a> <a href="https://github.com/ignamiranda">@ignamiranda</a> <a href="https://github.com/iJaack">@iJaack</a> <a href="https://github.com/imabotone-ui">@imabotone-ui</a> <a href="https://github.com/ioannis-giannoulakos">@ioannis-giannoulakos</a> <a href="https://github.com/Irish-Joseph">@Irish-Joseph</a> <a href="https://github.com/islandpreneur007">@islandpreneur007</a> <a href="https://github.com/IstiqlalBhat">@IstiqlalBhat</a> <a href="https://github.com/itayzit">@itayzit</a> <a href="https://github.com/ivan-magda">@ivan-magda</a> <a href="https://github.com/IWhatsskill">@IWhatsskill</a> <a href="https://github.com/izrl613">@izrl613</a> <a href="https://github.com/jacobtomlinson">@jacobtomlinson</a> <a href="https://github.com/JakeBotFleet">@JakeBotFleet</a> <a href="https://github.com/JakeMalis">@JakeMalis</a> <a href="https://github.com/jalehman">@jalehman</a> <a href="https://github.com/jamiezigelbaum">@jamiezigelbaum</a> <a href="https://github.com/jarimustonen">@jarimustonen</a> <a href="https://github.com/Jarvis-Baba">@Jarvis-Baba</a> <a href="https://github.com/jasdeepohri-max">@jasdeepohri-max</a> <a href="https://github.com/jason-allen-oneal">@jason-allen-oneal</a> <a href="https://github.com/jayzhou2309">@jayzhou2309</a> <a href="https://github.com/jbfranklin">@jbfranklin</a> <a href="https://github.com/JD8855122">@JD8855122</a> <a href="https://github.com/Jeehut">@Jeehut</a> <a href="https://github.com/jesse-merhi">@jesse-merhi</a> <a href="https://github.com/jgs-jeeves">@jgs-jeeves</a> <a href="https://github.com/jj5638521">@jj5638521</a> <a href="https://github.com/jjjhenriksen">@jjjhenriksen</a> <a href="https://github.com/jlapenna">@jlapenna</a> <a href="https://github.com/jm9151821">@jm9151821</a> <a href="https://github.com/jocojolo">@jocojolo</a> <a href="https://github.com/joelwp">@joelwp</a> <a href="https://github.com/jonathanlindsay">@jonathanlindsay</a> <a href="https://github.com/joryirving">@joryirving</a> <a href="https://github.com/joshavant">@joshavant</a> <a href="https://github.com/JuampiHernandez">@JuampiHernandez</a> <a href="https://github.com/juyterman1000">@juyterman1000</a> <a href="https://github.com/kazuyuki-eguchi">@kazuyuki-eguchi</a> <a href="https://github.com/kenmege">@kenmege</a> <a href="https://github.com/kevin2966n">@kevin2966n</a> <a href="https://github.com/Kimiyu-186">@Kimiyu-186</a> <a href="https://github.com/KirDE">@KirDE</a> <a href="https://github.com/kirylh">@kirylh</a> <a href="https://github.com/klabir">@klabir</a> <a href="https://github.com/KoalaShen">@KoalaShen</a> <a href="https://github.com/krissding">@krissding</a> <a href="https://github.com/krumch">@krumch</a> <a href="https://github.com/laurentschwartz">@laurentschwartz</a> <a href="https://github.com/leoreq">@leoreq</a> <a href="https://github.com/LifeViwer">@LifeViwer</a> <a href="https://github.com/LinzeShi">@LinzeShi</a> <a href="https://github.com/LiuwqGit">@LiuwqGit</a> <a href="https://github.com/LLagoon3">@LLagoon3</a> <a href="https://github.com/louria">@louria</a> <a href="https://github.com/love-ai-open-source">@love-ai-open-source</a> <a href="https://github.com/lshamash">@lshamash</a> <a href="https://github.com/Ludwigtheo0815">@Ludwigtheo0815</a> <a href="https://github.com/ly85206559">@ly85206559</a> <a href="https://github.com/MaikiMolto">@MaikiMolto</a> <a href="https://github.com/marcoschierhorn">@marcoschierhorn</a> <a href="https://github.com/marctomas-png">@marctomas-png</a> <a href="https://github.com/MarkMa84">@MarkMa84</a> <a href="https://github.com/markoub">@markoub</a> <a href="https://github.com/martinderm">@martinderm</a> <a href="https://github.com/Marvinthebored">@Marvinthebored</a> <a href="https://github.com/masatohoshino">@masatohoshino</a> <a href="https://github.com/MasterSwords1">@MasterSwords1</a> <a href="https://github.com/matthematics1137">@matthematics1137</a> <a href="https://github.com/matthewmoroz">@matthewmoroz</a> <a href="https://github.com/maxpuppet">@maxpuppet</a> <a href="https://github.com/mbelinky">@mbelinky</a> <a href="https://github.com/MertBasar0">@MertBasar0</a> <a href="https://github.com/mgr-nick">@mgr-nick</a> <a href="https://github.com/mick-lu-lingyue">@mick-lu-lingyue</a> <a href="https://github.com/miguelarios">@miguelarios</a> <a href="https://github.com/miguelbranco80">@miguelbranco80</a> <a href="https://github.com/miguelpt2026">@miguelpt2026</a> <a href="https://github.com/MikyWang">@MikyWang</a> <a href="https://github.com/mmaps">@mmaps</a> <a href="https://github.com/MoerAI">@MoerAI</a> <a href="https://github.com/monde">@monde</a> <a href="https://github.com/Monkeykingll">@Monkeykingll</a> <a href="https://github.com/mpquemel">@mpquemel</a> <a href="https://github.com/mrzeepek">@mrzeepek</a> <a href="https://github.com/nachoratico-source">@nachoratico-source</a> <a href="https://github.com/namest504">@namest504</a> <a href="https://github.com/nancymx-dev">@nancymx-dev</a> <a href="https://github.com/nano-richtera">@nano-richtera</a> <a href="https://github.com/nashtu3000">@nashtu3000</a> <a href="https://github.com/ndakota79">@ndakota79</a> <a href="https://github.com/Nehanth">@Nehanth</a> <a href="https://github.com/neilofneils404">@neilofneils404</a> <a href="https://github.com/nessim-liamani">@nessim-liamani</a> <a href="https://github.com/ngominhduc263">@ngominhduc263</a> <a href="https://github.com/NianJiuZst">@NianJiuZst</a> <a href="https://github.com/NickM83">@NickM83</a> <a href="https://github.com/nikosml">@nikosml</a> <a href="https://github.com/nimarosa">@nimarosa</a> <a href="https://github.com/nkarkare">@nkarkare</a> <a href="https://github.com/nocodet888-arch">@nocodet888-arch</a> <a href="https://github.com/NovaUnboundAi">@NovaUnboundAi</a> <a href="https://github.com/nwang783">@nwang783</a> <a href="https://github.com/nweishar">@nweishar</a> <a href="https://github.com/obnoxious2011-cmd">@obnoxious2011-cmd</a> <a href="https://github.com/obviyus">@obviyus</a> <a href="https://github.com/oc-jarvis">@oc-jarvis</a> <a href="https://github.com/odrodash">@odrodash</a> <a href="https://github.com/Oldrich333">@Oldrich333</a> <a href="https://github.com/Olli0103">@Olli0103</a> <a href="https://github.com/oNo500">@oNo500</a> <a href="https://github.com/ooiuuii">@ooiuuii</a> <a href="https://github.com/oscarsixsecllc">@oscarsixsecllc</a> <a href="https://github.com/oxen-horse">@oxen-horse</a> <a href="https://github.com/oywino">@oywino</a> <a href="https://github.com/Patrick-Erichsen">@Patrick-Erichsen</a> <a href="https://github.com/paulcam206">@paulcam206</a> <a href="https://github.com/PaulClawitzki">@PaulClawitzki</a> <a href="https://github.com/paulotvlincelia">@paulotvlincelia</a> <a href="https://github.com/paweldrozd">@paweldrozd</a> <a href="https://github.com/Peetiegonzalez">@Peetiegonzalez</a> <a href="https://github.com/PennyVibe">@PennyVibe</a> <a href="https://github.com/percilabs">@percilabs</a> <a href="https://github.com/personaltrainerkoichan">@personaltrainerkoichan</a> <a href="https://github.com/pibur">@pibur</a> <a href="https://github.com/ploy-elison">@ploy-elison</a> <a href="https://github.com/PollyBot13">@PollyBot13</a> <a href="https://github.com/postoso">@postoso</a> <a href="https://github.com/potterdigital">@potterdigital</a> <a href="https://github.com/priyabrataedu-droid">@priyabrataedu-droid</a> <a href="https://github.com/produtoramaxvision">@produtoramaxvision</a> <a href="https://github.com/qingminglong">@qingminglong</a> <a href="https://github.com/R3NK0R">@R3NK0R</a> <a href="https://github.com/Ram-G">@Ram-G</a> <a href="https://github.com/ranukadf82-hub">@ranukadf82-hub</a> <a href="https://github.com/Raven-Gt">@Raven-Gt</a> <a href="https://github.com/rebarshop-24">@rebarshop-24</a> <a href="https://github.com/RileyJJY">@RileyJJY</a> <a href="https://github.com/ringbe-cyber">@ringbe-cyber</a> <a href="https://github.com/robburke">@robburke</a> <a href="https://github.com/RomneyDa">@RomneyDa</a> <a href="https://github.com/roslinmahmud">@roslinmahmud</a> <a href="https://github.com/rosmiroslav-create">@rosmiroslav-create</a> <a href="https://github.com/Rotocruz">@Rotocruz</a> <a href="https://github.com/rtfcv">@rtfcv</a> <a href="https://github.com/ruel225">@ruel225</a> <a href="https://github.com/RuiCatalao7">@RuiCatalao7</a> <a href="https://github.com/RvsL">@RvsL</a> <a href="https://github.com/RXQ6">@RXQ6</a> <a href="https://github.com/ryan-dyer-sp">@ryan-dyer-sp</a> <a href="https://github.com/sahilsatralkar">@sahilsatralkar</a> <a href="https://github.com/saizero-dr">@saizero-dr</a> <a href="https://github.com/sallyom">@sallyom</a> <a href="https://github.com/samadarsh">@samadarsh</a> <a href="https://github.com/sasan1200">@sasan1200</a> <a href="https://github.com/ScientificProgrammer">@ScientificProgrammer</a> <a href="https://github.com/scotthuang">@scotthuang</a> <a href="https://github.com/sercada">@sercada</a> <a href="https://github.com/serg0x">@serg0x</a> <a href="https://github.com/sergiorodriguez-sudo">@sergiorodriguez-sudo</a> <a href="https://github.com/shadow-enthusiast">@shadow-enthusiast</a> <a href="https://github.com/shailaja-bot">@shailaja-bot</a> <a href="https://github.com/shakkernerd">@shakkernerd</a> <a href="https://github.com/shanselman">@shanselman</a> <a href="https://github.com/Shenrui-Ma">@Shenrui-Ma</a> <a href="https://github.com/sjf">@sjf</a> <a href="https://github.com/sjf-oa">@sjf-oa</a> <a href="https://github.com/slinkoff">@slinkoff</a> <a href="https://github.com/SMF12138">@SMF12138</a> <a href="https://github.com/smoe">@smoe</a> <a href="https://github.com/song-jia">@song-jia</a> <a href="https://github.com/sonofakel">@sonofakel</a> <a href="https://github.com/SparcleAI">@SparcleAI</a> <a href="https://github.com/Spheresta">@Spheresta</a> <a href="https://github.com/spunzon">@spunzon</a> <a href="https://github.com/stackingrockss">@stackingrockss</a> <a href="https://github.com/stbtyx747">@stbtyx747</a> <a href="https://github.com/steipete">@steipete</a> <a href="https://github.com/StevenKrebs">@StevenKrebs</a> <a href="https://github.com/stevenlee-oai">@stevenlee-oai</a> <a href="https://github.com/Stronggenetics">@Stronggenetics</a> <a href="https://github.com/stuart-minion-ai">@stuart-minion-ai</a> <a href="https://github.com/stunt4711">@stunt4711</a> <a href="https://github.com/sunhsiao">@sunhsiao</a> <a href="https://github.com/suninweb">@suninweb</a> <a href="https://github.com/sunlit-deng">@sunlit-deng</a> <a href="https://github.com/SunnyShu0925">@SunnyShu0925</a> <a href="https://github.com/SuperMarioYL">@SuperMarioYL</a> <a href="https://github.com/swampgorilla">@swampgorilla</a> <a href="https://github.com/sxh313">@sxh313</a> <a href="https://github.com/szef-svg">@szef-svg</a> <a href="https://github.com/taihartman">@taihartman</a> <a href="https://github.com/Takhoffman">@Takhoffman</a> <a href="https://github.com/taoxia255-del">@taoxia255-del</a> <a href="https://github.com/TeaCup404">@TeaCup404</a> <a href="https://github.com/tedassur">@tedassur</a> <a href="https://github.com/Thinkscape">@Thinkscape</a> <a href="https://github.com/tianhaotian">@tianhaotian</a> <a href="https://github.com/todddickerson">@todddickerson</a> <a href="https://github.com/tommyfive">@tommyfive</a> <a href="https://github.com/Tosko4">@Tosko4</a> <a href="https://github.com/travellingsoldier85">@travellingsoldier85</a> <a href="https://github.com/TrevorDGreen33">@TrevorDGreen33</a> <a href="https://github.com/triciah73">@triciah73</a> <a href="https://github.com/ttcmourao">@ttcmourao</a> <a href="https://github.com/Twilight-Networks">@Twilight-Networks</a> <a href="https://github.com/utesara">@utesara</a> <a href="https://github.com/VACInc">@VACInc</a> <a href="https://github.com/vanecook">@vanecook</a> <a href="https://github.com/veritasaiflows-cell">@veritasaiflows-cell</a> <a href="https://github.com/vicary">@vicary</a> <a href="https://github.com/victor-gurbani">@victor-gurbani</a> <a href="https://github.com/vincentkoc">@vincentkoc</a> <a href="https://github.com/vinsew">@vinsew</a> <a href="https://github.com/vyctorbrzezowski">@vyctorbrzezowski</a> <a href="https://github.com/wakqasahmed">@wakqasahmed</a> <a href="https://github.com/wangmiao0668000666">@wangmiao0668000666</a> <a href="https://github.com/wangyan2026">@wangyan2026</a> <a href="https://github.com/wave-workflow">@wave-workflow</a> <a href="https://github.com/waynegault">@waynegault</a> <a href="https://github.com/webdood">@webdood</a> <a href="https://github.com/wenwenxiong">@wenwenxiong</a> <a href="https://github.com/WG-Mojo">@WG-Mojo</a> <a href="https://github.com/WhitenessTiger">@WhitenessTiger</a> <a href="https://github.com/winddd666">@winddd666</a> <a href="https://github.com/wlassalle724">@wlassalle724</a> <a href="https://github.com/wuwo2119">@wuwo2119</a> <a href="https://github.com/wynxo">@wynxo</a> <a href="https://github.com/xialonglee">@xialonglee</a> <a href="https://github.com/xiao398008">@xiao398008</a> <a href="https://github.com/xilopaint">@xilopaint</a> <a href="https://github.com/xXG0DLessXx">@xXG0DLessXx</a> <a href="https://github.com/xydigitLybnnnn">@xydigitLybnnnn</a> <a href="https://github.com/yaohd100">@yaohd100</a> <a href="https://github.com/yashas-13">@yashas-13</a> <a href="https://github.com/yetval">@yetval</a> <a href="https://github.com/Yigtwxx">@Yigtwxx</a> <a href="https://github.com/yihan331313">@yihan331313</a> <a href="https://github.com/yoyo837">@yoyo837</a> <a href="https://github.com/ysumatta">@ysumatta</a> <a href="https://github.com/yu-xin-c">@yu-xin-c</a> <a href="https://github.com/Yun-0000">@Yun-0000</a> <a href="https://github.com/yunligou711-commits">@yunligou711-commits</a> <a href="https://github.com/zachisfine">@zachisfine</a> <a href="https://github.com/zhangguiping-xydt">@zhangguiping-xydt</a> <a href="https://github.com/zhangming678">@zhangming678</a> <a href="https://github.com/zhyx1996">@zhyx1996</a> <a href="https://github.com/zouxiao777">@zouxiao777</a> <a href="https://github.com/zyz619963502zyz">@zyz619963502zyz</a></p>
-<h3>Release verification</h3>
-<ul>
-<li>npm package: <a href="https://www.npmjs.com/package/openclaw/v/2026.10.1">https://www.npmjs.com/package/openclaw/v/2026.10.1</a></li>
-<li>registry tarball: <a href="https://registry.npmjs.org/openclaw/-/openclaw-2026.10.1.tgz">https://registry.npmjs.org/openclaw/-/openclaw-2026.10.1.tgz</a></li>
-<li>integrity: <code>sha512-C072/lxy83KP1nMCnJbipr4O+EtIR9XXbjzQFM+ol7VE5ci2MkKk5XTxfSG70jxpEVaGFeXcEmObHxR/ZHLdHw==</code></li>
-<li>release SHA: <code>e178c39e9aae3fa440735217f9aef9574f286677</code></li>
-<li>full release CI report: <a href="https://github.com/openclaw/releases/blob/main/evidence/2026.10.1/release-evidence.md">https://github.com/openclaw/releases/blob/main/evidence/2026.10.1/release-evidence.md</a></li>
-<li>release publish: <a href="https://github.com/openclaw/openclaw/actions/runs/38095688873">https://github.com/openclaw/openclaw/actions/runs/38095688873</a></li>
-<li>npm preflight: <a href="https://github.com/openclaw/openclaw/actions/runs/38073515874">https://github.com/openclaw/openclaw/actions/runs/38073515874</a></li>
-<li>full release validation: <a href="https://github.com/openclaw/openclaw/actions/runs/38073132248">https://github.com/openclaw/openclaw/actions/runs/38073132248</a></li>
-<li>plugin npm publish: <a href="https://github.com/openclaw/openclaw/actions/runs/38096133326">https://github.com/openclaw/openclaw/actions/runs/38096133326</a></li>
-<li>plugin ClawHub publish: no normal OIDC candidates</li>
-<li>plugin ClawHub bootstrap: not needed</li>
-<li>OpenClaw npm publish: <a href="https://github.com/openclaw/openclaw/actions/runs/38091379224/attempts/1">https://github.com/openclaw/openclaw/actions/runs/38091379224/attempts/1</a></li>
-<li>npm Telegram beta E2E: not supplied</li>
-<li>Android APK: skipped — apps/android/version.json is 2026.8.2, release train is 2026.10.1; run pnpm android:version:pin -- --from-gateway before the next tag.</li>
 </ul>
 ]]></content:encoded>
         </item>

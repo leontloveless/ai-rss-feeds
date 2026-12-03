@@ -4,11 +4,69 @@
         <title>mcp-grafana Releases</title>
         <link>https://github.com/grafana/mcp-grafana/releases</link>
         <description>GitHub releases for grafana/mcp-grafana</description>
-        <lastBuildDate>Tue, 24 Nov 2026 10:01:47 GMT</lastBuildDate>
+        <lastBuildDate>Wed, 02 Dec 2026 19:58:58 GMT</lastBuildDate>
         <docs>https://validator.w3.org/feed/docs/rss2.html</docs>
         <generator>ai-rss-feeds (https://github.com/leontloveless/ai-rss-feeds)</generator>
         <language>en</language>
         <atom:link href="https://raw.githubusercontent.com/leontloveless/ai-rss-feeds/main/feeds/mcp-grafana-releases.xml" rel="self" type="application/rss+xml"/>
+        <item>
+            <title><![CDATA[v2.5.0]]></title>
+            <link>https://github.com/grafana/mcp-grafana/releases/tag/v2.5.0</link>
+            <guid>https://github.com/grafana/mcp-grafana/releases/tag/v2.5.0</guid>
+            <pubDate>Wed, 02 Dec 2026 19:58:58 GMT</pubDate>
+            <description><![CDATA[<h3>Added</h3>
+<ul>
+<li>Database Observability tools in the opt-in <code>dbo11y</code> category: <code>list_dbo11y_instances</code>, <code>get_dbo11y_instance</code>, <code>get_dbo11y_instance_detail</code>, <code>list_dbo11y_top_queries</code>, <code>get_dbo11y_query_detail</code> and <code>list_dbo11y_recommendations</code> cover database instances, sessions, wait events, top queries with samples and explain plans, and recommendations. <code>--disable-dbo11y</code> or <code>--disable-query</code> removes them (<a href="https://github.com/grafana/mcp-grafana/pull/1707">#1707</a>)</li>
+<li><code>query_tempo_exceptions</code> groups the exception messages on Tempo error spans by service, type and normalized message, like the Traces Drilldown Exceptions tab, with Drilldown links (<a href="https://github.com/grafana/mcp-grafana/pull/1753">#1753</a>)</li>
+<li><code>query_azure_monitor_metrics</code> in the opt-in <code>azuremonitor</code> category queries Azure Monitor metrics for a resource (<a href="https://github.com/grafana/mcp-grafana/pull/1738">#1738</a>)</li>
+<li><code>get_dashboard_panel_queries</code> returns the <code>legendFormat</code> of each query, so a query run again names its series like the panel does (<a href="https://github.com/grafana/mcp-grafana/pull/1703">#1703</a>)</li>
+<li><code>get_query_examples</code> accepts <code>datasourceType: &quot;tempo&quot;</code> and returns TraceQL search, structural, select and metrics examples (<a href="https://github.com/grafana/mcp-grafana/pull/1716">#1716</a>)</li>
+<li><code>render_grafana_app</code> draws the stat panel, which a one-row result such as a Prometheus instant query now gets by default, and shows the chart picker at the start of the Renderer toolbar (<a href="https://github.com/grafana/mcp-grafana/pull/1744">#1744</a>, <a href="https://github.com/grafana/mcp-grafana/pull/1746">#1746</a>)</li>
+</ul>
+<h3>Fixed</h3>
+<ul>
+<li><code>query_prometheus</code> defaults an omitted <code>endTime</code> to now, and <code>get_datasource</code> finds a datasource when its UID is passed as the name (<a href="https://github.com/grafana/mcp-grafana/pull/1717">#1717</a>)</li>
+<li><code>get_dashboard_property</code> accepts single-quoted JSONPath such as <code>$.panels[*][&#39;id&#39;,&#39;title&#39;]</code>, and when a path misses, the error names the dashboard&#39;s schema (v1 or v2) and its top-level keys (<a href="https://github.com/grafana/mcp-grafana/pull/1715">#1715</a>)</li>
+<li>Dashboard variables in panel queries prepared by <code>get_dashboard_panel_queries</code> and <code>run_panel_query</code> now match what Grafana sends: the <code>singlequote</code>, <code>doublequote</code>, <code>csv</code>, <code>pipe</code>, <code>join</code>, <code>raw</code> and <code>regex</code> formats are applied, ClickHouse multi-value variables are quoted like the plugin quotes them, and ClickHouse <code>$__conditionalAll</code> is expanded (<a href="https://github.com/grafana/mcp-grafana/pull/1719">#1719</a>, <a href="https://github.com/grafana/mcp-grafana/pull/1720">#1720</a>, <a href="https://github.com/grafana/mcp-grafana/pull/1721">#1721</a>)</li>
+<li><code>get_dashboard_panel_queries</code> reports the datasource of panels saved with a legacy string datasource reference, such as a name or <code>$ds</code>, and lists the variable as required (<a href="https://github.com/grafana/mcp-grafana/pull/1729">#1729</a>)</li>
+<li><code>get_tempo_trace</code> includes span links in its structured content (<a href="https://github.com/grafana/mcp-grafana/pull/1748">#1748</a>)</li>
+<li>With <code>--log-tool-calls</code>, tool results are no longer held back for up to 5 seconds while the caller&#39;s Grafana user is looked up (<a href="https://github.com/grafana/mcp-grafana/pull/1750">#1750</a>)</li>
+<li>The datasource fallback-route cache expires entries after an hour, holds at most 1024, and is keyed per Grafana instance and credential, so it no longer grows without bound (<a href="https://github.com/grafana/mcp-grafana/pull/1743">#1743</a>)</li>
+<li><code>get_assertions</code> rejects a missing <code>startTime</code> or <code>endTime</code> instead of querying from year 1, and <code>create_incident</code> rejects a missing <code>title</code>, <code>severity</code> or <code>roomPrefix</code> before it reaches the incident API (<a href="https://github.com/grafana/mcp-grafana/pull/1711">#1711</a>, <a href="https://github.com/grafana/mcp-grafana/pull/1712">#1712</a>)</li>
+</ul>
+<h3>Security</h3>
+<ul>
+<li>Escape user-supplied identifiers as a single path segment, and reject <code>.</code> and <code>..</code>, so they can&#39;t redirect requests to other Grafana API paths: the rule UID in <code>get_alert_rule_versions</code>, the dashboard UID in <code>get_panel_image</code> and <code>generate_deeplink</code>, and the namespace and name in Kubernetes API paths (<a href="https://github.com/grafana/mcp-grafana/pull/1713">#1713</a>, <a href="https://github.com/grafana/mcp-grafana/pull/1714">#1714</a>, <a href="https://github.com/grafana/mcp-grafana/pull/1735">#1735</a>, <a href="https://github.com/grafana/mcp-grafana/pull/1749">#1749</a>)</li>
+<li>Update the Go base image digest (<a href="https://github.com/grafana/mcp-grafana/pull/1730">#1730</a>)</li>
+</ul>
+]]></description>
+            <content:encoded><![CDATA[<h3>Added</h3>
+<ul>
+<li>Database Observability tools in the opt-in <code>dbo11y</code> category: <code>list_dbo11y_instances</code>, <code>get_dbo11y_instance</code>, <code>get_dbo11y_instance_detail</code>, <code>list_dbo11y_top_queries</code>, <code>get_dbo11y_query_detail</code> and <code>list_dbo11y_recommendations</code> cover database instances, sessions, wait events, top queries with samples and explain plans, and recommendations. <code>--disable-dbo11y</code> or <code>--disable-query</code> removes them (<a href="https://github.com/grafana/mcp-grafana/pull/1707">#1707</a>)</li>
+<li><code>query_tempo_exceptions</code> groups the exception messages on Tempo error spans by service, type and normalized message, like the Traces Drilldown Exceptions tab, with Drilldown links (<a href="https://github.com/grafana/mcp-grafana/pull/1753">#1753</a>)</li>
+<li><code>query_azure_monitor_metrics</code> in the opt-in <code>azuremonitor</code> category queries Azure Monitor metrics for a resource (<a href="https://github.com/grafana/mcp-grafana/pull/1738">#1738</a>)</li>
+<li><code>get_dashboard_panel_queries</code> returns the <code>legendFormat</code> of each query, so a query run again names its series like the panel does (<a href="https://github.com/grafana/mcp-grafana/pull/1703">#1703</a>)</li>
+<li><code>get_query_examples</code> accepts <code>datasourceType: &quot;tempo&quot;</code> and returns TraceQL search, structural, select and metrics examples (<a href="https://github.com/grafana/mcp-grafana/pull/1716">#1716</a>)</li>
+<li><code>render_grafana_app</code> draws the stat panel, which a one-row result such as a Prometheus instant query now gets by default, and shows the chart picker at the start of the Renderer toolbar (<a href="https://github.com/grafana/mcp-grafana/pull/1744">#1744</a>, <a href="https://github.com/grafana/mcp-grafana/pull/1746">#1746</a>)</li>
+</ul>
+<h3>Fixed</h3>
+<ul>
+<li><code>query_prometheus</code> defaults an omitted <code>endTime</code> to now, and <code>get_datasource</code> finds a datasource when its UID is passed as the name (<a href="https://github.com/grafana/mcp-grafana/pull/1717">#1717</a>)</li>
+<li><code>get_dashboard_property</code> accepts single-quoted JSONPath such as <code>$.panels[*][&#39;id&#39;,&#39;title&#39;]</code>, and when a path misses, the error names the dashboard&#39;s schema (v1 or v2) and its top-level keys (<a href="https://github.com/grafana/mcp-grafana/pull/1715">#1715</a>)</li>
+<li>Dashboard variables in panel queries prepared by <code>get_dashboard_panel_queries</code> and <code>run_panel_query</code> now match what Grafana sends: the <code>singlequote</code>, <code>doublequote</code>, <code>csv</code>, <code>pipe</code>, <code>join</code>, <code>raw</code> and <code>regex</code> formats are applied, ClickHouse multi-value variables are quoted like the plugin quotes them, and ClickHouse <code>$__conditionalAll</code> is expanded (<a href="https://github.com/grafana/mcp-grafana/pull/1719">#1719</a>, <a href="https://github.com/grafana/mcp-grafana/pull/1720">#1720</a>, <a href="https://github.com/grafana/mcp-grafana/pull/1721">#1721</a>)</li>
+<li><code>get_dashboard_panel_queries</code> reports the datasource of panels saved with a legacy string datasource reference, such as a name or <code>$ds</code>, and lists the variable as required (<a href="https://github.com/grafana/mcp-grafana/pull/1729">#1729</a>)</li>
+<li><code>get_tempo_trace</code> includes span links in its structured content (<a href="https://github.com/grafana/mcp-grafana/pull/1748">#1748</a>)</li>
+<li>With <code>--log-tool-calls</code>, tool results are no longer held back for up to 5 seconds while the caller&#39;s Grafana user is looked up (<a href="https://github.com/grafana/mcp-grafana/pull/1750">#1750</a>)</li>
+<li>The datasource fallback-route cache expires entries after an hour, holds at most 1024, and is keyed per Grafana instance and credential, so it no longer grows without bound (<a href="https://github.com/grafana/mcp-grafana/pull/1743">#1743</a>)</li>
+<li><code>get_assertions</code> rejects a missing <code>startTime</code> or <code>endTime</code> instead of querying from year 1, and <code>create_incident</code> rejects a missing <code>title</code>, <code>severity</code> or <code>roomPrefix</code> before it reaches the incident API (<a href="https://github.com/grafana/mcp-grafana/pull/1711">#1711</a>, <a href="https://github.com/grafana/mcp-grafana/pull/1712">#1712</a>)</li>
+</ul>
+<h3>Security</h3>
+<ul>
+<li>Escape user-supplied identifiers as a single path segment, and reject <code>.</code> and <code>..</code>, so they can&#39;t redirect requests to other Grafana API paths: the rule UID in <code>get_alert_rule_versions</code>, the dashboard UID in <code>get_panel_image</code> and <code>generate_deeplink</code>, and the namespace and name in Kubernetes API paths (<a href="https://github.com/grafana/mcp-grafana/pull/1713">#1713</a>, <a href="https://github.com/grafana/mcp-grafana/pull/1714">#1714</a>, <a href="https://github.com/grafana/mcp-grafana/pull/1735">#1735</a>, <a href="https://github.com/grafana/mcp-grafana/pull/1749">#1749</a>)</li>
+<li>Update the Go base image digest (<a href="https://github.com/grafana/mcp-grafana/pull/1730">#1730</a>)</li>
+</ul>
+]]></content:encoded>
+        </item>
         <item>
             <title><![CDATA[v2.4.0]]></title>
             <link>https://github.com/grafana/mcp-grafana/releases/tag/v2.4.0</link>
@@ -2152,26 +2210,6 @@
 <ul>
 <li>51d3d65674bc792bebdd7acb4dd6569cf6ced818 chore: don&#39;t push &#39;latest&#39; tag if it&#39;s rc/dev etc (#329)</li>
 <li>b05b8a0589fe5f95c3f8caee1b6d44f822972641 fix: correctly pipe filters in jq invocation (#330)</li>
-</ul>
-<hr>
-<p>Released by <a href="https://github.com/goreleaser/goreleaser">GoReleaser</a>.</p>
-]]></content:encoded>
-        </item>
-        <item>
-            <title><![CDATA[v0.7.7-rc.2]]></title>
-            <link>https://github.com/grafana/mcp-grafana/releases/tag/v0.7.7-rc.2</link>
-            <guid>https://github.com/grafana/mcp-grafana/releases/tag/v0.7.7-rc.2</guid>
-            <pubDate>Wed, 15 Oct 2025 12:31:45 GMT</pubDate>
-            <description><![CDATA[<h2>Changelog</h2>
-<ul>
-<li>0e312bfc098940b2b7ff88770852916bad377166 fix: use correct label in Docker image (#328)</li>
-</ul>
-<hr>
-<p>Released by <a href="https://github.com/goreleaser/goreleaser">GoReleaser</a>.</p>
-]]></description>
-            <content:encoded><![CDATA[<h2>Changelog</h2>
-<ul>
-<li>0e312bfc098940b2b7ff88770852916bad377166 fix: use correct label in Docker image (#328)</li>
 </ul>
 <hr>
 <p>Released by <a href="https://github.com/goreleaser/goreleaser">GoReleaser</a>.</p>
