@@ -4,11 +4,99 @@
         <title>mcp-grafana Releases</title>
         <link>https://github.com/grafana/mcp-grafana/releases</link>
         <description>GitHub releases for grafana/mcp-grafana</description>
-        <lastBuildDate>Wed, 02 Dec 2026 19:58:58 GMT</lastBuildDate>
+        <lastBuildDate>Tue, 08 Dec 2026 14:52:09 GMT</lastBuildDate>
         <docs>https://validator.w3.org/feed/docs/rss2.html</docs>
         <generator>ai-rss-feeds (https://github.com/leontloveless/ai-rss-feeds)</generator>
         <language>en</language>
         <atom:link href="https://raw.githubusercontent.com/leontloveless/ai-rss-feeds/main/feeds/mcp-grafana-releases.xml" rel="self" type="application/rss+xml"/>
+        <item>
+            <title><![CDATA[v2.6.0]]></title>
+            <link>https://github.com/grafana/mcp-grafana/releases/tag/v2.6.0</link>
+            <guid>https://github.com/grafana/mcp-grafana/releases/tag/v2.6.0</guid>
+            <pubDate>Tue, 08 Dec 2026 14:52:09 GMT</pubDate>
+            <description><![CDATA[<p><strong>Interactive Grafana charts across data sources, enabled by default</strong></p>
+<p>Explore your data in a client that supports MCP Apps, then save useful charts to dashboards or notebooks. Try: <strong>“Using Grafana Beyond, chart [your metric] from [your data source] for the last hour.”</strong></p>
+<p><a href="https://github.com/grafana/mcp-grafana/issues">Share feedback or report an issue</a>, including your client and datasource type. Operators can opt out with <code>--disable-dsquery</code>; see <strong>Changed</strong> below for permissions and query restrictions. Saving requires write access; notebook saves also require notebook tools.</p>
+<h3>Added</h3>
+<ul>
+<li>Tool-call logs include <code>identity_cached</code> to distinguish cached caller identities from fresh or failed lookups. (<a href="https://github.com/grafana/mcp-grafana/pull/1819">#1819</a>)</li>
+<li>Save charts to new or existing dashboards from the chart toolbar or with <code>save_chart</code>. (<a href="https://github.com/grafana/mcp-grafana/pull/1756">#1756</a>, <a href="https://github.com/grafana/mcp-grafana/pull/1762">#1762</a>)</li>
+<li>Save charts to notebooks when notebook tools are enabled. (<a href="https://github.com/grafana/mcp-grafana/pull/1785">#1785</a>)</li>
+<li>Retry chart saves with invalid options, stop waiting after the save timeout, and send refused saves to chat for help. (<a href="https://github.com/grafana/mcp-grafana/pull/1757">#1757</a>, <a href="https://github.com/grafana/mcp-grafana/pull/1758">#1758</a>)</li>
+<li>Ask chat to explain a chart query and see its data source name in the query block. (<a href="https://github.com/grafana/mcp-grafana/pull/1775">#1775</a>, <a href="https://github.com/grafana/mcp-grafana/pull/1773">#1773</a>)</li>
+<li>Use a compact chart time picker and status alerts for chart feedback. (<a href="https://github.com/grafana/mcp-grafana/pull/1777">#1777</a>, <a href="https://github.com/grafana/mcp-grafana/pull/1783">#1783</a>)</li>
+<li>Read and manage Grafana Error Tracking projects, errors and source maps through the opt-in <code>errortracking</code> category, including heatmaps and inbox activity. (<a href="https://github.com/grafana/mcp-grafana/pull/1803">#1803</a>, <a href="https://github.com/grafana/mcp-grafana/pull/1808">#1808</a>)</li>
+<li>Save Git Sync managed dashboards through their repository, with an optional <code>ref</code> for review-branch commits. (<a href="https://github.com/grafana/mcp-grafana/pull/1772">#1772</a>)</li>
+<li>Configure multiple server authentication tokens with repeated or comma-separated <code>--server-auth-token</code> values or <code>MCP_GRAFANA_SERVER_TOKEN</code> to rotate tokens without interruption. (<a href="https://github.com/grafana/mcp-grafana/pull/1805">#1805</a>)</li>
+<li>Optionally filter the tool list by caller permissions with <code>--filter-tools-by-permissions</code> or <code>GRAFANA_FILTER_TOOLS_BY_PERMISSIONS</code>. Failed lookups retain the full list; dynamic multi-org mode does not filter. (<a href="https://github.com/grafana/mcp-grafana/pull/1770">#1770</a>)</li>
+</ul>
+<h3>Fixed</h3>
+<ul>
+<li>Round query end times up like Grafana so Yesterday and date-only ranges cover the whole day; preserve subsecond Loki time bounds in <code>run_panel_query</code>. (<a href="https://github.com/grafana/mcp-grafana/pull/1824">#1824</a>)</li>
+<li>Expand PostgreSQL time macros as UTC instants so session time zones do not shift query filters. (<a href="https://github.com/grafana/mcp-grafana/pull/1820">#1820</a>)</li>
+<li>Look up the caller separately for each on-behalf-of tool call so logs do not reuse another caller’s identity. (<a href="https://github.com/grafana/mcp-grafana/pull/1823">#1823</a>)</li>
+<li>Reload <code>GRAFANA_SERVICE_ACCOUNT_TOKEN_FILE</code> on each stdio request so rotated credentials take effect without restarting the server. (<a href="https://github.com/grafana/mcp-grafana/pull/1769">#1769</a>)</li>
+<li>Escape Loki label names in <code>list_loki_label_values</code> requests and reject dot path segments. (<a href="https://github.com/grafana/mcp-grafana/pull/1816">#1816</a>)</li>
+<li>Open Prometheus instant queries in Grafana at their original evaluation time. (<a href="https://github.com/grafana/mcp-grafana/pull/1814">#1814</a>)</li>
+<li>Record the Grafana user UID in tool-call logs. (<a href="https://github.com/grafana/mcp-grafana/pull/1817">#1817</a>)</li>
+<li>Use the current Error Tracking statuses and fields when listing, reopening and inspecting errors. (<a href="https://github.com/grafana/mcp-grafana/pull/1806">#1806</a>)</li>
+<li>Dismiss chart toolbar popovers without consuming the next click, and remove an obsolete time-picker width override. (<a href="https://github.com/grafana/mcp-grafana/pull/1800">#1800</a>, <a href="https://github.com/grafana/mcp-grafana/pull/1793">#1793</a>)</li>
+<li>Build release binaries with Go 1.27.4 to restore TLS compatibility with affected F5 BIG-IP and Palo Alto Prisma Access terminators. (<a href="https://github.com/grafana/mcp-grafana/pull/1815">#1815</a>)</li>
+</ul>
+<h3>Changed</h3>
+<ul>
+<li>Enable <code>dsquery</code> by default and expose <code>save_chart</code> to the model. <code>render_grafana_app</code> provides the <code>query_datasource</code> schema on an empty-arguments call. The default chart tool now advertises write-capable, potentially destructive behavior, which can cause additional host permission prompts. Use <code>--disable-dsquery</code> to opt out. With <code>--prometheus-enforced-matchers</code>, implicit default categories keep <code>dsquery</code> disabled; explicitly enabling it still permits unfiltered PromQL. (<a href="https://github.com/grafana/mcp-grafana/pull/1821">#1821</a>)</li>
+<li>Align chart colors, controls and overlays with Grafana visual refresh and update the Grafana Renderer to 0.22.1. (<a href="https://github.com/grafana/mcp-grafana/pull/1779">#1779</a>, <a href="https://github.com/grafana/mcp-grafana/pull/1792">#1792</a>, <a href="https://github.com/grafana/mcp-grafana/pull/1799">#1799</a>)</li>
+<li>Share client-cache creation logic across Grafana, Incident and Kubernetes clients, consistently avoiding cached nil clients. (<a href="https://github.com/grafana/mcp-grafana/pull/1787">#1787</a>)</li>
+</ul>
+<h3>Security</h3>
+<ul>
+<li>Keep on-behalf-of tokens scoped to the request that carries them, preventing cached clients and frontend-settings requests from reusing a previous caller’s tokens. (<a href="https://github.com/grafana/mcp-grafana/pull/1830">#1830</a>)</li>
+<li>Scope the namespace cache by caller credentials when no organization is specified, preventing requests from using another organization’s cached namespace. (<a href="https://github.com/grafana/mcp-grafana/pull/1831">#1831</a>)</li>
+</ul>
+]]></description>
+            <content:encoded><![CDATA[<p><strong>Interactive Grafana charts across data sources, enabled by default</strong></p>
+<p>Explore your data in a client that supports MCP Apps, then save useful charts to dashboards or notebooks. Try: <strong>“Using Grafana Beyond, chart [your metric] from [your data source] for the last hour.”</strong></p>
+<p><a href="https://github.com/grafana/mcp-grafana/issues">Share feedback or report an issue</a>, including your client and datasource type. Operators can opt out with <code>--disable-dsquery</code>; see <strong>Changed</strong> below for permissions and query restrictions. Saving requires write access; notebook saves also require notebook tools.</p>
+<h3>Added</h3>
+<ul>
+<li>Tool-call logs include <code>identity_cached</code> to distinguish cached caller identities from fresh or failed lookups. (<a href="https://github.com/grafana/mcp-grafana/pull/1819">#1819</a>)</li>
+<li>Save charts to new or existing dashboards from the chart toolbar or with <code>save_chart</code>. (<a href="https://github.com/grafana/mcp-grafana/pull/1756">#1756</a>, <a href="https://github.com/grafana/mcp-grafana/pull/1762">#1762</a>)</li>
+<li>Save charts to notebooks when notebook tools are enabled. (<a href="https://github.com/grafana/mcp-grafana/pull/1785">#1785</a>)</li>
+<li>Retry chart saves with invalid options, stop waiting after the save timeout, and send refused saves to chat for help. (<a href="https://github.com/grafana/mcp-grafana/pull/1757">#1757</a>, <a href="https://github.com/grafana/mcp-grafana/pull/1758">#1758</a>)</li>
+<li>Ask chat to explain a chart query and see its data source name in the query block. (<a href="https://github.com/grafana/mcp-grafana/pull/1775">#1775</a>, <a href="https://github.com/grafana/mcp-grafana/pull/1773">#1773</a>)</li>
+<li>Use a compact chart time picker and status alerts for chart feedback. (<a href="https://github.com/grafana/mcp-grafana/pull/1777">#1777</a>, <a href="https://github.com/grafana/mcp-grafana/pull/1783">#1783</a>)</li>
+<li>Read and manage Grafana Error Tracking projects, errors and source maps through the opt-in <code>errortracking</code> category, including heatmaps and inbox activity. (<a href="https://github.com/grafana/mcp-grafana/pull/1803">#1803</a>, <a href="https://github.com/grafana/mcp-grafana/pull/1808">#1808</a>)</li>
+<li>Save Git Sync managed dashboards through their repository, with an optional <code>ref</code> for review-branch commits. (<a href="https://github.com/grafana/mcp-grafana/pull/1772">#1772</a>)</li>
+<li>Configure multiple server authentication tokens with repeated or comma-separated <code>--server-auth-token</code> values or <code>MCP_GRAFANA_SERVER_TOKEN</code> to rotate tokens without interruption. (<a href="https://github.com/grafana/mcp-grafana/pull/1805">#1805</a>)</li>
+<li>Optionally filter the tool list by caller permissions with <code>--filter-tools-by-permissions</code> or <code>GRAFANA_FILTER_TOOLS_BY_PERMISSIONS</code>. Failed lookups retain the full list; dynamic multi-org mode does not filter. (<a href="https://github.com/grafana/mcp-grafana/pull/1770">#1770</a>)</li>
+</ul>
+<h3>Fixed</h3>
+<ul>
+<li>Round query end times up like Grafana so Yesterday and date-only ranges cover the whole day; preserve subsecond Loki time bounds in <code>run_panel_query</code>. (<a href="https://github.com/grafana/mcp-grafana/pull/1824">#1824</a>)</li>
+<li>Expand PostgreSQL time macros as UTC instants so session time zones do not shift query filters. (<a href="https://github.com/grafana/mcp-grafana/pull/1820">#1820</a>)</li>
+<li>Look up the caller separately for each on-behalf-of tool call so logs do not reuse another caller’s identity. (<a href="https://github.com/grafana/mcp-grafana/pull/1823">#1823</a>)</li>
+<li>Reload <code>GRAFANA_SERVICE_ACCOUNT_TOKEN_FILE</code> on each stdio request so rotated credentials take effect without restarting the server. (<a href="https://github.com/grafana/mcp-grafana/pull/1769">#1769</a>)</li>
+<li>Escape Loki label names in <code>list_loki_label_values</code> requests and reject dot path segments. (<a href="https://github.com/grafana/mcp-grafana/pull/1816">#1816</a>)</li>
+<li>Open Prometheus instant queries in Grafana at their original evaluation time. (<a href="https://github.com/grafana/mcp-grafana/pull/1814">#1814</a>)</li>
+<li>Record the Grafana user UID in tool-call logs. (<a href="https://github.com/grafana/mcp-grafana/pull/1817">#1817</a>)</li>
+<li>Use the current Error Tracking statuses and fields when listing, reopening and inspecting errors. (<a href="https://github.com/grafana/mcp-grafana/pull/1806">#1806</a>)</li>
+<li>Dismiss chart toolbar popovers without consuming the next click, and remove an obsolete time-picker width override. (<a href="https://github.com/grafana/mcp-grafana/pull/1800">#1800</a>, <a href="https://github.com/grafana/mcp-grafana/pull/1793">#1793</a>)</li>
+<li>Build release binaries with Go 1.27.4 to restore TLS compatibility with affected F5 BIG-IP and Palo Alto Prisma Access terminators. (<a href="https://github.com/grafana/mcp-grafana/pull/1815">#1815</a>)</li>
+</ul>
+<h3>Changed</h3>
+<ul>
+<li>Enable <code>dsquery</code> by default and expose <code>save_chart</code> to the model. <code>render_grafana_app</code> provides the <code>query_datasource</code> schema on an empty-arguments call. The default chart tool now advertises write-capable, potentially destructive behavior, which can cause additional host permission prompts. Use <code>--disable-dsquery</code> to opt out. With <code>--prometheus-enforced-matchers</code>, implicit default categories keep <code>dsquery</code> disabled; explicitly enabling it still permits unfiltered PromQL. (<a href="https://github.com/grafana/mcp-grafana/pull/1821">#1821</a>)</li>
+<li>Align chart colors, controls and overlays with Grafana visual refresh and update the Grafana Renderer to 0.22.1. (<a href="https://github.com/grafana/mcp-grafana/pull/1779">#1779</a>, <a href="https://github.com/grafana/mcp-grafana/pull/1792">#1792</a>, <a href="https://github.com/grafana/mcp-grafana/pull/1799">#1799</a>)</li>
+<li>Share client-cache creation logic across Grafana, Incident and Kubernetes clients, consistently avoiding cached nil clients. (<a href="https://github.com/grafana/mcp-grafana/pull/1787">#1787</a>)</li>
+</ul>
+<h3>Security</h3>
+<ul>
+<li>Keep on-behalf-of tokens scoped to the request that carries them, preventing cached clients and frontend-settings requests from reusing a previous caller’s tokens. (<a href="https://github.com/grafana/mcp-grafana/pull/1830">#1830</a>)</li>
+<li>Scope the namespace cache by caller credentials when no organization is specified, preventing requests from using another organization’s cached namespace. (<a href="https://github.com/grafana/mcp-grafana/pull/1831">#1831</a>)</li>
+</ul>
+]]></content:encoded>
+        </item>
         <item>
             <title><![CDATA[v2.5.0]]></title>
             <link>https://github.com/grafana/mcp-grafana/releases/tag/v2.5.0</link>
@@ -2188,28 +2276,6 @@
 <li>3a32dd00de820761e88f8c9034a7480a4661250b feat: add support for proxying to Tempo datasources&#39; MCP servers (#314)</li>
 <li>73451db2473d58eb539b5ef245b94c3140122189 fix: add org ID param to cloud testing util function (#345)</li>
 <li>e7371495bf83e8af8cae6dc3c391d6d9b3c14835 fix: specify prerelease_suffix for goreleaser git config (#332)</li>
-</ul>
-<hr>
-<p>Released by <a href="https://github.com/goreleaser/goreleaser">GoReleaser</a>.</p>
-]]></content:encoded>
-        </item>
-        <item>
-            <title><![CDATA[v0.7.7-rc.3]]></title>
-            <link>https://github.com/grafana/mcp-grafana/releases/tag/v0.7.7-rc.3</link>
-            <guid>https://github.com/grafana/mcp-grafana/releases/tag/v0.7.7-rc.3</guid>
-            <pubDate>Wed, 15 Oct 2025 12:59:24 GMT</pubDate>
-            <description><![CDATA[<h2>Changelog</h2>
-<ul>
-<li>51d3d65674bc792bebdd7acb4dd6569cf6ced818 chore: don&#39;t push &#39;latest&#39; tag if it&#39;s rc/dev etc (#329)</li>
-<li>b05b8a0589fe5f95c3f8caee1b6d44f822972641 fix: correctly pipe filters in jq invocation (#330)</li>
-</ul>
-<hr>
-<p>Released by <a href="https://github.com/goreleaser/goreleaser">GoReleaser</a>.</p>
-]]></description>
-            <content:encoded><![CDATA[<h2>Changelog</h2>
-<ul>
-<li>51d3d65674bc792bebdd7acb4dd6569cf6ced818 chore: don&#39;t push &#39;latest&#39; tag if it&#39;s rc/dev etc (#329)</li>
-<li>b05b8a0589fe5f95c3f8caee1b6d44f822972641 fix: correctly pipe filters in jq invocation (#330)</li>
 </ul>
 <hr>
 <p>Released by <a href="https://github.com/goreleaser/goreleaser">GoReleaser</a>.</p>
