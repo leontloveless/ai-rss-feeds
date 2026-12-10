@@ -11,14 +11,18 @@ permissions:
   contents: write
   issues: write
   models: read
+  statuses: write
 
 jobs:
   heal:
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v6
       - uses: oven-sh/setup-bun@v2
-      - run: bun install
+        with:
+          bun-version: 1.3.14
+      - run: bun install --frozen-lockfile
       - id: heal
         continue-on-error: true
         run: bun run src/heal-feed.ts "$FEED_NAME"
@@ -29,11 +33,21 @@ jobs:
           AI_BASE_URL: ${{ vars.AI_BASE_URL }}
           AI_MODEL: ${{ vars.AI_MODEL }}
           FEED_NAME: ${{ inputs.feed_name }}
-      - id: commit
+      - name: Verify and publish repaired feed
+        id: publish
         if: steps.heal.outcome == 'success'
-        uses: stefanzweifel/git-auto-commit-action@v7
-        with:
-          commit_message: "fix: heal feed ${{ inputs.feed_name }}"
+        env:
+          FEED_NAME: ${{ inputs.feed_name }}
+          GITHUB_TOKEN: ${{ github.token }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if git diff --quiet -- configs/; then
+            exit 0
+          fi
+          bun run update:one "$FEED_NAME"
+          bun run readme
+          git add configs/ feeds/ cache/ README.md
+          bash .github/scripts/publish-feed-update.sh "fix: heal feed $FEED_NAME"
 
       - name: Report result on original issue
         if: always()
@@ -41,13 +55,14 @@ jobs:
         env:
           FEED_NAME: ${{ inputs.feed_name }}
           HEAL_OUTCOME: ${{ steps.heal.outcome }}
-          CHANGES_DETECTED: ${{ steps.commit.outputs.changes_detected }}
+          PUBLISH_OUTCOME: ${{ steps.publish.outcome }}
+          PUBLISHED: ${{ steps.publish.outputs.published }}
         with:
           script: |
             const fs = require('fs');
             const feedName = process.env.FEED_NAME;
-            const healed = process.env.HEAL_OUTCOME === 'success';
-            const changed = process.env.CHANGES_DETECTED === 'true';
+            const healed = process.env.HEAL_OUTCOME === 'success' && process.env.PUBLISH_OUTCOME === 'success';
+            const changed = process.env.PUBLISHED === 'true';
 
             if (healed && !changed) {
               // Feed turned out to be healthy (heal-feed exited early) — nothing to report.

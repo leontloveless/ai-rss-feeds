@@ -1,176 +1,130 @@
 #!/usr/bin/env bun
-/**
- * Update all feeds: fetch HTML → parse → validate → generate RSS → save.
- *
- * Usage:
- *   bun run src/run-all.ts                  # update all
- *   bun run src/run-all.ts --name ollama    # update one
- *   bun run src/run-all.ts --validate-only  # validate without writing
- */
 
-import { readdirSync, readFileSync, writeFileSync, mkdirSync } from "fs";
-import { join } from "path";
+import { appendFileSync, mkdirSync, readdirSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+import { parseArgs } from "node:util";
+import { readFeedConfig } from "./feed-config.js";
 import type { FeedConfig } from "./types.js";
 import { fetchHTML, fetchGitHubAPI } from "./fetcher.js";
+import { inspectNativeFeed } from "./feed-verification.js";
 import { enrichDates } from "./date-enricher.js";
 import { parseArticles } from "./parser.js";
-import { validate, validateQuick } from "./validator.js";
+import { validate } from "./validator.js";
 import { generateRSS } from "./generator.js";
 import { loadSnapshot, saveSnapshot, recordError } from "./snapshot.js";
 
 const CONFIGS_DIR = join(import.meta.dir, "..", "configs");
 const FEEDS_DIR = join(import.meta.dir, "..", "feeds");
 
-function loadConfigs(filterName?: string): FeedConfig[] {
-  const files = readdirSync(CONFIGS_DIR).filter((f) => f.endsWith(".json"));
-  const configs: FeedConfig[] = [];
+type FeedResult =
+  | { name: string; status: "passed"; items: number; checks: string }
+  | { name: string; status: "failed" | "skipped"; reason: string };
 
-  for (const file of files) {
-    const config = JSON.parse(
-      readFileSync(join(CONFIGS_DIR, file), "utf-8")
-    ) as FeedConfig;
-    if (filterName && config.name !== filterName) continue;
-    configs.push(config);
-  }
-
-  return configs;
+function loadConfigs(name?: string): FeedConfig[] {
+  return readdirSync(CONFIGS_DIR)
+    .filter(file => name === undefined ? file.endsWith(".json") : file === `${name}.json`)
+    .map(file => readFeedConfig(join(CONFIGS_DIR, file)));
 }
 
-async function processFeed(
-  config: FeedConfig,
-  validateOnly: boolean
-): Promise<boolean> {
-  const name = config.name;
+async function processFeed(config: FeedConfig, validateOnly: boolean): Promise<FeedResult> {
+  const { name } = config;
   console.log(`\n📡 ${name} (${config.url})`);
 
   try {
-    // 1. Fetch content
-    let html: string;
-    if (config.parserMode === "github-releases" && config.githubReleasesExtraction) {
-      const ext = config.githubReleasesExtraction;
-      console.log(`  ⬇️  Fetching GitHub Releases API (${ext.owner}/${ext.repo})...`);
-      html = await fetchGitHubAPI(ext.owner, ext.repo, ext.limit);
-      console.log(`  ✅ Fetched ${(html.length / 1024).toFixed(1)}KB from API`);
-    } else if (config.parserMode === "rss" && config.rssExtraction) {
-      const feedUrl = config.rssExtraction.feedUrl;
-      console.log(`  ⬇️  Fetching upstream RSS (${feedUrl})...`);
-      html = await fetchHTML(feedUrl);
-      console.log(`  ✅ Fetched ${(html.length / 1024).toFixed(1)}KB`);
-    } else {
-      console.log("  ⬇️  Fetching HTML...");
-      html = await fetchHTML(config.url);
-      console.log(`  ✅ Fetched ${(html.length / 1024).toFixed(1)}KB`);
+    if (config.parserMode === "external") {
+      if (!validateOnly) {
+        return { name, status: "skipped", reason: "native RSS; no generated feed" };
+      }
+      const { itemCount } = await inspectNativeFeed(config.rssExtraction.feedUrl);
+      return { name, status: "passed", items: itemCount, checks: "upstream RSS/Atom and article links" };
     }
 
-    // 2. Parse articles
-    let articles = await parseArticles(html, config);
-    console.log(`  📝 Parsed ${articles.length} articles`);
-
-    if (articles.length === 0) {
-      console.error("  ❌ No articles found");
-      recordError(name, "No articles parsed");
-      return false;
+    let source: string;
+    switch (config.parserMode) {
+      case "github-releases": {
+        const { owner, repo, limit } = config.githubReleasesExtraction;
+        source = await fetchGitHubAPI(owner, repo, limit);
+        break;
+      }
+      case "rss":
+        source = await fetchHTML(config.rssExtraction.feedUrl);
+        break;
+      default:
+        source = await fetchHTML(config.url);
     }
 
-    // 2.5. Enrich dates from detail pages if needed
-    //      Skip for modes whose source already provides dates (releases, mirrored RSS).
-    const datedCount = articles.filter((a) => a.date != null).length;
-    const skipEnrich =
-      config.parserMode === "github-releases" || config.parserMode === "rss";
-    if (datedCount < articles.length * 0.5 && !skipEnrich) {
-      articles = await enrichDates(articles);
+    let articles = await parseArticles(source, config);
+    if (articles.length === 0) throw new Error("No articles parsed");
+
+    if (config.parserMode !== "github-releases" && config.parserMode !== "rss") {
+      const datedCount = articles.filter(article => article.date != null).length;
+      if (datedCount < articles.length * 0.5) articles = await enrichDates(articles);
     }
 
-    // 3. Generate RSS
     const xml = generateRSS(articles, config);
+    const result = await validate(articles, xml, loadSnapshot(name));
+    for (const warning of result.warnings) console.warn(`  ⚠️  ${warning}`);
+    if (!result.valid) throw new Error(result.errors.join("; "));
 
-    // 4. Validate
-    const snapshot = loadSnapshot(name);
-
-    if (validateOnly) {
-      const result = validateQuick(articles);
-      if (result.errors.length > 0) {
-        console.error("  ❌ Validation errors:", result.errors);
-        return false;
-      }
-      if (result.warnings.length > 0) {
-        console.warn("  ⚠️  Warnings:", result.warnings);
-      }
-      console.log("  ✅ Quick validation passed");
-      return true;
+    if (!validateOnly) {
+      mkdirSync(FEEDS_DIR, { recursive: true });
+      writeFileSync(join(FEEDS_DIR, `${name}.xml`), xml);
+      saveSnapshot(name, articles);
     }
-
-    const result = await validate(articles, xml, snapshot);
-    if (result.warnings.length > 0) {
-      for (const w of result.warnings) {
-        console.warn(`  ⚠️  ${w}`);
-      }
-    }
-
-    if (!result.valid) {
-      console.error("  ❌ Validation failed:");
-      for (const e of result.errors) {
-        console.error(`     ${e}`);
-      }
-      recordError(name, result.errors.join("; "));
-      return false;
-    }
-
-    // 5. Write feed + snapshot
-    mkdirSync(FEEDS_DIR, { recursive: true });
-    writeFileSync(join(FEEDS_DIR, `${name}.xml`), xml);
-    saveSnapshot(name, articles);
-
-    console.log(`  ✅ Feed written: feeds/${name}.xml (${articles.length} items)`);
-    return true;
-  } catch (err) {
-    console.error(`  ❌ Error: ${(err as Error).message}`);
-    recordError(name, (err as Error).message);
-    return false;
+    return {
+      name,
+      status: "passed",
+      items: articles.length,
+      checks: "structure, deduplication, dates, reachability, XML, snapshot regression",
+    };
+  } catch (error) {
+    const reason = error instanceof Error ? error.message : String(error);
+    if (!validateOnly) recordError(name, reason);
+    return { name, status: "failed", reason };
   }
+}
+
+function describeResult(result: FeedResult): string {
+  if (result.status === "passed") {
+    return `${result.name}: passed (${result.items} items) — ${result.checks}`;
+  }
+  return `${result.name}: ${result.status} — ${result.reason}`;
 }
 
 async function main() {
-  const args = process.argv.slice(2);
-  const validateOnly = args.includes("--validate-only");
-  const nameIdx = args.indexOf("--name");
-  const filterName = nameIdx !== -1 ? args[nameIdx + 1] : undefined;
-
-  console.log("🔄 ai-rss-feeds updater");
-  console.log(`   Mode: ${validateOnly ? "validate-only" : "update"}`);
-
-  const configs = loadConfigs(filterName);
+  const { values } = parseArgs({
+    options: { name: { type: "string" }, "validate-only": { type: "boolean" } },
+  });
+  const validateOnly = values["validate-only"] ?? false;
+  const configs = loadConfigs(values.name);
   if (configs.length === 0) {
-    console.log("   No configs found.");
-    return;
+    throw new Error(values.name === undefined ? "No feed configs found" : `No feed config found for ${values.name}`);
   }
 
-  console.log(`   Feeds: ${configs.length}`);
-
-  let success = 0;
-  let failed = 0;
-  let skipped = 0;
-
+  const results: FeedResult[] = [];
   for (const config of configs) {
-    if (config.parserMode === "external") {
-      // External configs only track a native feed in the README; nothing to generate.
-      console.log(`\n📡 ${config.name} — ⏭️  external feed (native RSS), skipping`);
-      skipped++;
-      continue;
-    }
-    const ok = await processFeed(config, validateOnly);
-    if (ok) success++;
-    else failed++;
+    const result = await processFeed(config, validateOnly);
+    results.push(result);
+    console.log(describeResult(result));
   }
 
-  console.log(`\n📊 Results: ${success} success, ${failed} failed, ${skipped} skipped`);
+  const failed = results.filter(result => result.status === "failed");
+  const skipped = results.filter(result => result.status === "skipped").length;
+  const summary = `Results: ${results.length - failed.length - skipped} success, ${failed.length} failed, ${skipped} skipped`;
+  console.log(`\n📊 ${summary}`);
 
-  if (success === 0 && failed > 0) {
-    process.exit(1);
+  if (!validateOnly && process.env.GITHUB_STEP_SUMMARY) {
+    const failures = failed.map(result => {
+      const line = describeResult(result).replace(/\s+/g, " ");
+      return `- ${line.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")}`;
+    });
+    appendFileSync(process.env.GITHUB_STEP_SUMMARY, ["## Feed update", "", summary, "", ...failures, ""].join("\n"));
   }
+
+  if (failed.length > 0) process.exitCode = 1;
 }
 
-main().catch((err) => {
-  console.error("Fatal:", err);
-  process.exit(1);
+main().catch((error) => {
+  console.error("Fatal:", error.message);
+  process.exitCode = 1;
 });

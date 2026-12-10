@@ -8,6 +8,10 @@ import { marked } from "marked";
 import RSSParser from "rss-parser";
 import type { Article, FeedConfig } from "./types.js";
 
+type JsonConfig = Extract<FeedConfig, { parserMode: "json" }>;
+type ReleasesConfig = Extract<FeedConfig, { parserMode: "github-releases" }>;
+type RssConfig = Extract<FeedConfig, { parserMode: "rss" }>;
+
 const rssParser = new RSSParser({
   customFields: {
     item: ["content:encoded", "media:content"],
@@ -159,9 +163,9 @@ function getPath(obj: any, path: string): any {
 /**
  * Parse HTML using JSON extraction from <script> tags.
  */
-function parseJsonArticles(html: string, config: FeedConfig): Article[] {
+function parseJsonArticles(html: string, config: JsonConfig): Article[] {
   const $ = cheerio.load(html);
-  const ext = config.jsonExtraction!;
+  const ext = config.jsonExtraction;
   const articles: Article[] = [];
 
   // Find the script element containing JSON data
@@ -226,7 +230,7 @@ function parseJsonArticles(html: string, config: FeedConfig): Article[] {
 
 function processJsonItems(
   items: any[],
-  ext: NonNullable<FeedConfig["jsonExtraction"]>,
+  ext: JsonConfig["jsonExtraction"],
   articles: Article[]
 ): void {
   for (const item of items) {
@@ -274,7 +278,7 @@ function processJsonItems(
  *   ## v2.0.0 (2024-01-15)
  *   ## Unreleased
  */
-function parseChangelogArticles(text: string, config: FeedConfig): Article[] {
+function parseChangelogArticles(text: string, config: Extract<FeedConfig, { parserMode: "changelog" }>): Article[] {
   const ext = config.changelogExtraction ?? {};
   const articles: Article[] = [];
 
@@ -327,7 +331,6 @@ function parseChangelogArticles(text: string, config: FeedConfig): Article[] {
     }
 
     // Extract section content (### Changes, ### Fixes, ### Breaking, etc.)
-    const sectionRegex = /^### (.+)$/gm;
     const sections: { name: string; items: string[] }[] = [];
     let secMatch: RegExpExecArray | null;
     const secMatches: { name: string; start: number }[] = [];
@@ -418,8 +421,8 @@ function extractMarkdownFromHtml(html: string): string {
  * Parse GitHub Releases API JSON response into articles.
  * The `html` parameter here is actually the raw JSON from the API.
  */
-function parseGithubReleasesArticles(json: string, config: FeedConfig): Article[] {
-  const ext = config.githubReleasesExtraction!;
+function parseGithubReleasesArticles(json: string, config: ReleasesConfig): Article[] {
+  const ext = config.githubReleasesExtraction;
   const articles: Article[] = [];
 
   let releases: any[];
@@ -472,11 +475,11 @@ function parseGithubReleasesArticles(json: string, config: FeedConfig): Article[
  * Parse an upstream RSS/Atom feed (mirror mode) into Article[].
  * The XML has already been fetched from `config.rssExtraction.feedUrl`.
  */
-function repairRssLink(rawLink: string, item: any, config: FeedConfig): string {
+function repairRssLink(rawLink: string, item: any, config: RssConfig): string {
   let link = rawLink.trim();
   const ext = config.rssExtraction;
 
-  if (ext?.categoryLinkPrefix && /\/404\/?$/.test(link)) {
+  if (ext.categoryLinkPrefix && /\/404\/?$/.test(link)) {
     const categories = item.categories ?? item.category ?? [];
     const categoryList = Array.isArray(categories) ? categories : [categories];
     const slug = categoryList.find(
@@ -487,14 +490,14 @@ function repairRssLink(rawLink: string, item: any, config: FeedConfig): string {
     }
   }
 
-  if (ext?.linkRewrite && link.startsWith(ext.linkRewrite.from)) {
+  if (ext.linkRewrite && link.startsWith(ext.linkRewrite.from)) {
     link = ext.linkRewrite.to.replace(/\/$/, "") + link.slice(ext.linkRewrite.from.length);
   }
 
   return link;
 }
 
-async function parseRssMirrorArticles(xml: string, config: FeedConfig): Promise<Article[]> {
+async function parseRssMirrorArticles(xml: string, config: RssConfig): Promise<Article[]> {
   const feed = await rssParser.parseString(xml);
   const articles: Article[] = [];
 
@@ -547,7 +550,6 @@ async function parseRssMirrorArticles(xml: string, config: FeedConfig): Promise<
  * Parse HTML using a FeedConfig and return extracted articles.
  */
 export function validateSelectorSyntax(config: FeedConfig): string[] {
-  const mode = config.parserMode ?? "css";
   const errors: string[] = [];
   const $ = cheerio.load("<article><a><h2>Example</h2></a></article>");
   const $article = $("article").first();
@@ -569,8 +571,9 @@ export function validateSelectorSyntax(config: FeedConfig): string[] {
     }
   }
 
-  if (mode === "css") {
+  if (config.parserMode === undefined || config.parserMode === "css") {
     check("selectors.articleList", config.selectors.articleList);
+    if (config.selectors.articleItem) check("selectors.articleItem", config.selectors.articleItem, "relative");
     check("selectors.title", config.selectors.title, "relative");
     if (config.selectors.date) check("selectors.date", config.selectors.date, "relative");
     if (config.selectors.description) {
@@ -581,110 +584,75 @@ export function validateSelectorSyntax(config: FeedConfig): string[] {
     }
   }
 
-  if (mode === "json" && config.jsonExtraction) {
+  if (config.parserMode === "json") {
     check("jsonExtraction.scriptSelector", config.jsonExtraction.scriptSelector);
-  } else if (mode === "json") {
-    errors.push("jsonExtraction: missing configuration for parserMode json");
   }
 
   return errors;
 }
 
 export async function parseArticles(html: string, config: FeedConfig): Promise<Article[]> {
-  if (config.parserMode === "github-releases" && config.githubReleasesExtraction) {
-    return parseGithubReleasesArticles(html, config);
-  }
-  if (config.parserMode === "rss" && config.rssExtraction) {
-    return parseRssMirrorArticles(html, config);
-  }
-  if (config.parserMode === "changelog") {
-    const markdown = extractMarkdownFromHtml(html);
-    return parseChangelogArticles(markdown, config);
-  }
-  if (config.parserMode === "json" && config.jsonExtraction) {
-    return parseJsonArticles(html, config);
+  switch (config.parserMode) {
+    case "github-releases": return parseGithubReleasesArticles(html, config);
+    case "rss": return parseRssMirrorArticles(html, config);
+    case "changelog": return parseChangelogArticles(extractMarkdownFromHtml(html), config);
+    case "json": return parseJsonArticles(html, config);
+    case "external": throw new Error("External feeds do not generate local articles");
   }
   const $ = cheerio.load(html);
   const articles: Article[] = [];
   const { selectors } = config;
 
-  // When articleList matches a container element (e.g. <ul>), the container's
-  // direct children are the individual article items (e.g. <li>). We must iterate
-  // over those instead of the container itself, otherwise .find() on the container
-  // collects ALL matching elements across the entire subtree and .first() then
-  // returns only the first — giving 1 article instead of N.
-  function queryArticleItems(
-    $el: cheerio.Cheerio<any>,
-    totalMatches: number
-  ): cheerio.Cheerio<any> {
-    // If articleList already matched multiple elements, those are the article
-    // items. Only expand children when a single wrapper/container was matched.
-    if (totalMatches > 1) return $el;
-
-    const kids = $el.children();
-    // If the articleList matched an article container (has direct children),
-    // those children are the individual article items. Otherwise use $el as-is.
-    return kids.length > 0 ? kids : $el;
-  }
-
   const $articleMatches = $(selectors.articleList);
-  const totalMatches = $articleMatches.length;
+  const $items = selectors.articleItem ? $articleMatches.find(selectors.articleItem) : $articleMatches;
+  $items.each((_, itemEl) => {
+    const $el = $(itemEl);
 
-  $articleMatches.each((_, el) => {
-    const $container = $(el);
+    // Extract title
+    const title = extractText($el.find(selectors.title), ".");
+    if (!title) return; // skip entries without titles
 
-    // Get individual article items within this container
-    const $items = queryArticleItems($container, totalMatches);
+    // Extract link — try from title selector first, then from item itself
+    let linkRaw = "";
+    const linkSelector = selectors.link.selector || selectors.title;
+    if (selectors.link.source.startsWith("attr:")) {
+      const linkEl = $el.find(linkSelector);
+      const anchor = linkEl.find("a").first();
+      linkRaw = anchor.attr(selectors.link.source.slice(5)) || "";
 
-    $items.each((_, itemEl) => {
-      const $el = $(itemEl);
+      if (!linkRaw) {
+        linkRaw = linkEl.first().attr(selectors.link.source.slice(5)) || "";
+      }
 
-      // Extract title
-      const title = extractText($el.find(selectors.title), ".");
-      if (!title) return; // skip entries without titles
-
-      // Extract link — try from title selector first, then from item itself
-      let linkRaw = "";
-      const linkSelector = selectors.link.selector || selectors.title;
-      if (selectors.link.source.startsWith("attr:")) {
-        const linkEl = $el.find(linkSelector);
-        const anchor = linkEl.find("a").first();
-        linkRaw = anchor.attr(selectors.link.source.slice(5)) || "";
-
-        if (!linkRaw) {
-          linkRaw = linkEl.first().attr(selectors.link.source.slice(5)) || "";
+      if (!linkRaw) {
+        const itemAnchor = $el.find("a").first();
+        linkRaw = itemAnchor.attr(selectors.link.source.slice(5)) || "";
+        // If itemEl itself is the anchor (e.g. <a class="card"> wrapping the article)
+        if (!linkRaw && $el.is("a")) {
+          linkRaw = $el.attr(selectors.link.source.slice(5)) || "";
         }
-
-        if (!linkRaw) {
-          const itemAnchor = $el.find("a").first();
-          linkRaw = itemAnchor.attr(selectors.link.source.slice(5)) || "";
-          // If itemEl itself is the anchor (e.g. <a class="card"> wrapping the article)
-          if (!linkRaw && itemEl.tagName === "a") {
-            linkRaw = $el.attr(selectors.link.source.slice(5)) || "";
-          }
-        }
-      } else {
-        linkRaw = extractLink($el, linkSelector, selectors.link.source);
       }
+    } else {
+      linkRaw = extractLink($el, linkSelector, selectors.link.source);
+    }
 
-      const link = resolveUrl(linkRaw, selectors.link.prefix, config.url);
-      if (!link) return; // skip entries without links
+    const link = resolveUrl(linkRaw, selectors.link.prefix, config.url);
+    if (!link) return; // skip entries without links
 
-      // Extract date (optional)
-      let date: Date | undefined;
-      if (selectors.date) {
-        const dateRaw = extractText($el.find(selectors.date), ".");
-        date = parseDate(dateRaw, config.dateFormat);
-      }
+    // Extract date (optional)
+    let date: Date | undefined;
+    if (selectors.date) {
+      const dateRaw = extractText($el.find(selectors.date), ".");
+      date = parseDate(dateRaw, config.dateFormat);
+    }
 
-      // Extract description (optional)
-      let description: string | undefined;
-      if (selectors.description) {
-        description = extractText($el.find(selectors.description), ".");
-      }
+    // Extract description (optional)
+    let description: string | undefined;
+    if (selectors.description) {
+      description = extractText($el.find(selectors.description), ".");
+    }
 
-      articles.push({ title, link, date, description });
-    });
+    articles.push({ title, link, date, description });
   });
 
   // Deduplicate by link (some sites render HTML twice for SSR/hydration)

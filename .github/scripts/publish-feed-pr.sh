@@ -11,11 +11,26 @@ if [ "${VERIFIED:-}" != true ]; then
 fi
 : "${GITHUB_REPOSITORY:?}" "${GITHUB_OUTPUT:?}" "${BRANCH:?}"
 : "${CONFIG_NAME:?}" "${SOURCE_URL:?}" "${ISSUE_NUMBER:?}" "${HEAD_SHA:?}"
+: "${GITHUB_SERVER_URL:?}" "${GITHUB_RUN_ID:?}" "${FEED_URL:?}" "${ITEM_COUNT:?}"
+if [[ ! "$ITEM_COUNT" =~ ^[1-9][0-9]*$ ]]; then
+  echo 'Feed verification must report a positive item count.' >&2
+  exit 1
+fi
 
 body_file=$(mktemp)
 trap 'rm -f "$body_file"' EXIT
-printf 'Deterministically generated and verified from `%s`.\n\nCloses #%s\n' \
-  "$SOURCE_URL" "$ISSUE_NUMBER" > "$body_file"
+{
+  printf '## Feed\n\n- Source: <%s>\n- Subscribe: <%s>\n\n' "$SOURCE_URL" "$FEED_URL"
+  printf '## Verification\n\n- Checked commit: `%s`\n- RSS/Atom parsing passed (%s items).\n' \
+    "$HEAD_SHA" "$ITEM_COUNT"
+  printf -- '- [Repository checks and verification log](%s/%s/actions/runs/%s)\n' \
+    "$GITHUB_SERVER_URL" "$GITHUB_REPOSITORY" "$GITHUB_RUN_ID"
+  if [ "$RESULT" = new_generated ]; then
+    printf -- '- [RSS artifact at the checked commit](%s/%s/blob/%s/feeds/%s.xml)\n' \
+      "$GITHUB_SERVER_URL" "$GITHUB_REPOSITORY" "$HEAD_SHA" "$CONFIG_NAME"
+  fi
+  printf '\nCloses #%s\n' "$ISSUE_NUMBER"
+} > "$body_file"
 
 args=(pr create --repo "$GITHUB_REPOSITORY" --base main --head "$BRANCH"
   --title "feat(feed): add ${CONFIG_NAME}" --body-file "$body_file")

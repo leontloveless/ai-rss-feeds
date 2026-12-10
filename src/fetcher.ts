@@ -26,41 +26,34 @@ const API_HEADERS: Record<string, string> = {
   "X-GitHub-Api-Version": "2022-11-28",
 };
 
-const TLS_CERT_ERROR_PATTERNS = [
-  "UNABLE_TO_VERIFY_LEAF_SIGNATURE",
-  "unable to verify the first certificate",
-  "unable to get local issuer certificate",
-  "self-signed certificate",
-  "self signed certificate",
-  "CERT_HAS_EXPIRED",
+const CERTIFICATE_ERRORS = [
+  /UNABLE_TO_VERIFY_LEAF_SIGNATURE|UNABLE_TO_GET_ISSUER_CERT|SELF_SIGNED_CERT/i,
+  /CERT_HAS_EXPIRED|CERT_NOT_YET_VALID|ERR_TLS_CERT_ALTNAME_INVALID/i,
+  /unable to verify the first certificate|unable to get (local )?issuer certificate/i,
+  /self[- ]signed certificate|certificate has expired/i,
 ];
 
-function isTlsCertError(err: unknown): boolean {
-  const msg = String((err as { message?: string })?.message || err);
-  return TLS_CERT_ERROR_PATTERNS.some((p) => msg.includes(p));
+function isCertificateError(error: unknown): boolean {
+  if (!(error instanceof Error)) return false;
+  return [error, error.cause].some((detail) => {
+    if (!(detail instanceof Error)) return false;
+    const code = "code" in detail ? String(detail.code) : "";
+    return CERTIFICATE_ERRORS.some((pattern) => pattern.test(`${code} ${detail.message}`));
+  });
 }
 
-/**
- * fetch() that retries once with TLS verification disabled when the first
- * attempt fails with a certificate-chain error. Some sites (e.g. Medium-hosted
- * blogs like booking.ai) serve incomplete chains that browsers recover from via
- * AIA but Node/Bun reject. Read-only scraping makes this trade-off acceptable.
- */
-export async function tolerantFetch(
-  url: string,
-  init?: RequestInit
-): Promise<Response> {
+export class SourceCertificateError extends Error {
+  constructor(url: string, cause: unknown) {
+    super(`TLS certificate verification failed for ${url}`, { cause });
+  }
+}
+
+export async function fetchSource(url: string, init?: RequestInit): Promise<Response> {
   try {
-    return await fetch(url, init);
-  } catch (err) {
-    if (!isTlsCertError(err)) throw err;
-    console.warn(
-      `⚠️  TLS chain verification failed for ${url} — retrying with verification disabled (read-only scrape).`
-    );
-    return await fetch(url, {
-      ...(init ?? {}),
-      tls: { rejectUnauthorized: false },
-    } as RequestInit & { tls: { rejectUnauthorized: boolean } });
+    return await fetch(url, { ...init, tls: { rejectUnauthorized: true } });
+  } catch (error) {
+    if (isCertificateError(error)) throw new SourceCertificateError(url, error);
+    throw error;
   }
 }
 
@@ -85,11 +78,10 @@ export async function fetchGitHubAPI(
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
 
-  const res = await fetch(url, {
+  const res = await fetchSource(url, {
     headers,
     signal: controller.signal,
-  });
-  clearTimeout(timer);
+  }).finally(() => clearTimeout(timer));
 
   if (!res.ok) {
     throw new Error(`GitHub API error ${res.status}: ${res.statusText}`);
@@ -110,12 +102,11 @@ export async function fetchHTML(
       const controller = new AbortController();
       const timer = setTimeout(() => controller.abort(), timeoutMs);
 
-      const res = await tolerantFetch(url, {
+      const res = await fetchSource(url, {
         headers: HEADERS,
         signal: controller.signal,
         redirect: "follow",
-      });
-      clearTimeout(timer);
+      }).finally(() => clearTimeout(timer));
 
       if (!res.ok) {
         const cfMitigated = res.headers.get("cf-mitigated");
@@ -140,6 +131,7 @@ export async function fetchHTML(
 
       return await res.text();
     } catch (err) {
+      if (err instanceof SourceCertificateError) throw err;
       lastError = err as Error;
       if (i < retries) {
         const wait = Math.min(2 ** i * 1000, 5000);
@@ -161,15 +153,15 @@ export async function isReachable(
   try {
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), timeoutMs);
-    const res = await tolerantFetch(url, {
+    const res = await fetchSource(url, {
       method: "HEAD",
       headers: HEADERS,
       signal: controller.signal,
       redirect: "follow",
-    });
-    clearTimeout(timer);
+    }).finally(() => clearTimeout(timer));
     return res.ok;
-  } catch {
+  } catch (error) {
+    if (error instanceof SourceCertificateError) console.warn(`  ⚠️  ${error.message}`);
     return false;
   }
 }
