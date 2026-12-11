@@ -111,11 +111,11 @@ files, change source code, install extra packages, or call `src/add-smart.ts`.
    Use a short, stable, unique lowercase slug for `name`. Set `createdAt` to the
    current UTC timestamp.
 5. Generate and verify the result:
-   - Run `bun run src/run-all.ts --name <slug>`.
-   - Run `bun run typecheck`.
+   - Run `bun run update:one <slug>` for generated feeds.
    - Run `bun run readme`.
-   - Re-run the single-feed update after the README generation when the mode is
-     not `external`.
+   - Run `bun run validate --name <slug>` on the configured feed. Capture its
+     reported checks, item count, and warnings for the draft PR.
+   - Run `bun run check` to verify the repository and generated README catalog.
 6. Review the diff. It may contain only the matching config, generated feed and
    cache snapshot, plus the generated README update. Do not hand-edit generated
    feed or cache content.
@@ -123,8 +123,9 @@ files, change source code, install extra packages, or call `src/add-smart.ts`.
    immediately call `create_pull_request`; the safe-output processor will create
    the branch, commit, and draft pull request.
 
-If verification succeeds, request exactly one draft pull request with a concise
-summary, verification results, and a non-closing reference to issue
+If verification succeeds, request exactly one draft pull request with the source
+and feed URLs, the validation result and item count, the repository check result,
+and a non-closing reference to issue
 #${{ inputs.issue_number }}. If the source is unsupported or verification fails,
 do not create a pull request; use `add_comment` once to report the concrete reason
 and the next useful action on issue #${{ inputs.issue_number }}.

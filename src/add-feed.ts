@@ -48,7 +48,7 @@ function emptyArticlesFeedback(config: FeedConfig): string {
   return (
     `Your previous selectors produced 0 articles when applied to this exact HTML. ` +
     `Selectors used: ${JSON.stringify(config.selectors)}. ` +
-    `The articleList selector "${config.selectors.articleList}" matched no usable articles. ` +
+    `The parser mode "${config.parserMode ?? "css"}" matched no usable articles. ` +
     `Pick selectors that actually exist in the HTML below; avoid hashed CSS-Modules class names ` +
     `(e.g. "Foo-module-scss-module__abc123__bar"), prefer stable tags/attributes (article, h1-h3, ` +
     `data-* attributes, or simple class names). If the page is a JavaScript-rendered SPA with no ` +

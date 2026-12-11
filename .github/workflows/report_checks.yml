@@ -1,0 +1,38 @@
+name: Report pull request checks
+
+on:
+  workflow_run:
+    workflows: [Validate pull requests]
+    types: [completed]
+
+permissions:
+  actions: read
+  statuses: write
+
+jobs:
+  report:
+    if: github.event.workflow_run.event == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      # The test runner can execute fork code. Publish its result without
+      # checking out that code or downloading any of its artifacts.
+      - uses: actions/github-script@v8
+        with:
+          script: |
+            const run = context.payload.workflow_run;
+            const jobs = await github.paginate(github.rest.actions.listJobsForWorkflowRunAttempt, {
+              ...context.repo,
+              run_id: run.id,
+              attempt_number: run.run_attempt,
+            });
+            const tested = run.conclusion === 'success' && jobs.some(job =>
+              job.name === 'Verify feed repository' && job.conclusion === 'success'
+            );
+            await github.rest.repos.createCommitStatus({
+              ...context.repo,
+              sha: run.head_sha,
+              context: 'feed/verify',
+              state: tested ? 'success' : 'failure',
+              description: tested ? 'Repository verification passed' : 'Repository verification did not pass',
+              target_url: run.html_url,
+            });

@@ -6,6 +6,7 @@
 
 import { readdirSync, readFileSync, writeFileSync, existsSync } from "fs";
 import { join } from "path";
+import { readFeedConfig } from "./feed-config.js";
 import type { FeedConfig } from "./types.js";
 
 const ROOT = join(import.meta.dir, "..");
@@ -37,9 +38,7 @@ function loadAllFeeds(): FeedInfo[] {
   const feeds: FeedInfo[] = [];
 
   for (const file of files) {
-    const config = JSON.parse(
-      readFileSync(join(CONFIGS_DIR, file), "utf-8")
-    ) as FeedConfig;
+    const config = readFeedConfig(join(CONFIGS_DIR, file));
     const itemCount = countItems(config.name);
     feeds.push({ name: config.name, config, itemCount });
   }
@@ -50,7 +49,7 @@ function loadAllFeeds(): FeedInfo[] {
 }
 
 function getSourceUrl(config: FeedConfig): string {
-  if (config.parserMode === "github-releases" && config.githubReleasesExtraction) {
+  if (config.parserMode === "github-releases") {
     const { owner, repo } = config.githubReleasesExtraction;
     return `https://github.com/${owner}/${repo}`;
   }
@@ -58,7 +57,7 @@ function getSourceUrl(config: FeedConfig): string {
 }
 
 function getSourceLabel(config: FeedConfig): string {
-  if (config.parserMode === "github-releases" && config.githubReleasesExtraction) {
+  if (config.parserMode === "github-releases") {
     const { owner, repo } = config.githubReleasesExtraction;
     return `${owner}/${repo}`;
   }
@@ -86,7 +85,7 @@ export function generateTable(feeds: FeedInfo[]): string {
       f.config.parserMode !== "changelog" &&
       f.config.parserMode !== "external"
   );
-  const external = feeds.filter((f) => f.config.parserMode === "external");
+  const external = feeds.map(({ config }) => config).filter((config) => config.parserMode === "external");
   const releases = feeds.filter(
     (f) => f.config.parserMode === "github-releases"
   );
@@ -113,9 +112,9 @@ export function generateTable(feeds: FeedInfo[]): string {
     lines.push(`### External RSS (${external.length})\n`);
     lines.push("| Blog | Feed | Status |");
     lines.push("|------|------|--------|");
-    for (const f of external) {
-      const source = `[${f.config.feed.title}](${getSourceUrl(f.config)})`;
-      const feedUrl = f.config.rssExtraction?.feedUrl || "#";
+    for (const config of external) {
+      const source = `[${config.feed.title}](${config.url})`;
+      const feedUrl = config.rssExtraction.feedUrl;
       const subscribe = `[Subscribe](${feedUrl})`;
       lines.push(tableRow(source, subscribe, "✅ native RSS"));
     }
@@ -151,7 +150,7 @@ export function generateTable(feeds: FeedInfo[]): string {
   return lines.join("\n");
 }
 
-function main() {
+function main(checkOnly: boolean) {
   const feeds = loadAllFeeds();
   console.log(`📝 Found ${feeds.length} feeds`);
 
@@ -180,8 +179,14 @@ function main() {
     return;
   }
 
+  if (checkOnly) {
+    console.error("README feed tables are out of date. Run bun run readme.");
+    process.exitCode = 1;
+    return;
+  }
+
   writeFileSync(README_PATH, newReadme);
   console.log("✅ README.md updated");
 }
 
-if (import.meta.main) main();
+if (import.meta.main) main(process.argv.includes("--check"));

@@ -153,8 +153,11 @@ bun run update
 # Update one feed
 bun run update:one cursor-blog
 
-# Validate without writing
-bun run validate
+# Validate one live feed without writing
+bun run validate --name cursor-blog
+
+# Run repository checks without live sources
+bun run check
 
 # Add a GitHub release feed or discover native RSS/Atom (no model call)
 bun run add https://github.com/owner/repo
@@ -169,6 +172,8 @@ GITHUB_TOKEN=xxx bun run heal cursor-blog
 # Regenerate the feed table in this README
 bun run readme
 ```
+
+For CSS configs, set `selectors.articleList` to match each article. If it matches a wrapper, set `selectors.articleItem` to the selector for the articles inside it.
 
 ### AI provider configuration
 

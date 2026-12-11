@@ -4,6 +4,7 @@
 
 import type { FeedConfig } from "./types.js";
 import { createLlmProvider, type LlmProvider } from "./llm-provider.js";
+import { parseFeedConfig } from "./feed-config.js";
 
 const MAX_RETRIES = 3;
 const MAX_HTML_CHARS = 12_000; // Keep prompts small enough for inexpensive/free models
@@ -22,8 +23,9 @@ interface FeedConfig {
     language: string;        // ISO 639-1, e.g. "en"
     author?: string;         // optional
   };
-  selectors: {
+  selectors?: {              // required for parserMode "css" or omitted parserMode
     articleList: string;     // CSS selector matching EACH article entry
+    articleItem?: string;    // only when articleList selects containers, selector relative to each container
     title: string;           // CSS selector for title RELATIVE to articleList
     date?: string;           // CSS selector for date RELATIVE to articleList
     description?: string;    // CSS selector for description RELATIVE to articleList
@@ -34,6 +36,12 @@ interface FeedConfig {
     };
   };
   parserMode?: "css" | "json" | "changelog"; // default: "css"
+  jsonExtraction?: {         // required for parserMode "json"
+    scriptSelector: string;  // e.g. script#__NEXT_DATA__
+    dataPath: string;        // dot-separated path to array of articles
+    fields: { title: string; link: string; date?: string; description?: string };
+    linkTemplate?: string;
+  };
   changelogExtraction?: {
     linkTemplate?: string;     // e.g., "https://github.com/org/repo/releases/tag/v{version}"
     sections?: string[];       // which ### sections to include, default: all
@@ -105,15 +113,10 @@ export async function generateConfig(
         { role: "user", content: userPrompt },
       ]);
 
-      const config = JSON.parse(content) as FeedConfig;
-
-      // Basic validation
-      if (!config.name || !config.url || !config.selectors?.articleList) {
-        throw new Error(
-          "Invalid config: missing required fields (name, url, selectors.articleList)"
-        );
+      const config = parseFeedConfig(JSON.parse(content), "model response");
+      if (config.parserMode === "rss" || config.parserMode === "external" || config.parserMode === "github-releases") {
+        throw new Error(`Invalid config (model response): unsupported mode for HTML input: ${config.parserMode}`);
       }
-
       return config;
     } catch (err) {
       lastError = (err as Error).message;

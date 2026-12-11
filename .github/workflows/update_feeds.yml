@@ -8,36 +8,35 @@ on:
 permissions:
   contents: write
   actions: write
+  statuses: write
 
 jobs:
   update:
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v6
       - uses: oven-sh/setup-bun@v2
-      - run: bun install
-      - id: run-all
+        with:
+          bun-version: 1.3.14
+      - run: bun install --frozen-lockfile
+      - id: update
         run: bun run src/run-all.ts
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-      - if: always()
+      - id: readme
+        if: ${{ !cancelled() && (steps.update.outcome == 'success' || steps.update.outcome == 'failure') }}
         run: bun run readme
-      - name: Commit changes
-        if: always()
+      - name: Publish successful feeds and health snapshots
+        id: publish
+        if: ${{ !cancelled() && steps.readme.outcome == 'success' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
-          git config --global user.name "ai-rss-feeds[bot]"
-          git config --global user.email "ai-rss-feeds[bot]@users.noreply.github.com"
-          # cache/ holds feed-health snapshots (consecutiveErrors) — must persist
-          # across runs so the auto-heal threshold below can ever be reached.
           git add feeds/ cache/ README.md
-          if git diff --staged --quiet; then
-            echo "No changes to commit"
-          else
-            git commit -m "chore: update feeds"
-            git push
-          fi
+          bash .github/scripts/publish-feed-update.sh 'chore: update feeds'
       - name: Check for failing feeds and auto-heal
-        if: always()
+        if: ${{ !cancelled() && steps.publish.outcome == 'success' }}
         uses: actions/github-script@v8
         with:
           script: |
@@ -52,7 +51,7 @@ jobs:
             
             const files = fs.readdirSync(cacheDir);
             const failingFeeds = [];
-            const unhealableError = /Cloudflare bot detection|cf-mitigated|DataDome bot detection|This site cannot be scraped with static HTTP requests/i;
+            const unhealableError = /Cloudflare bot detection|cf-mitigated|DataDome bot detection|This site cannot be scraped with static HTTP requests|TLS certificate verification failed/i;
             
             for (const file of files) {
               if (!file.endsWith('.json')) continue;
@@ -61,7 +60,7 @@ jobs:
               const feedName = file.replace('.json', '');
               
               if (snapshot.consecutiveErrors >= 3 && unhealableError.test(snapshot.lastError || '')) {
-                console.log(`⏭️ Feed ${feedName} has ${snapshot.consecutiveErrors} consecutive errors, but the last error is a static-fetch access block; skipping auto-heal.`);
+                console.log(`⏭️ Feed ${feedName} has ${snapshot.consecutiveErrors} consecutive errors from source access; skipping selector repair.`);
               } else if (snapshot.consecutiveErrors >= 3) {
                 console.log(`⚠️ Feed ${feedName} has ${snapshot.consecutiveErrors} consecutive errors`);
                 failingFeeds.push(feedName);

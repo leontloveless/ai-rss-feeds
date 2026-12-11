@@ -14,21 +14,21 @@
  *   bun run src/add-smart.ts https://example.com/blog
  */
 
-import RSSParser from "rss-parser";
 import * as cheerio from "cheerio";
-import { writeFileSync, mkdirSync, readdirSync, readFileSync, existsSync } from "fs";
+import { writeFileSync, mkdirSync, readdirSync, existsSync } from "fs";
 import { join } from "path";
-import { fetchGitHubAPI, tolerantFetch } from "./fetcher.js";
+import { fetchGitHubAPI, fetchSource, SourceCertificateError } from "./fetcher.js";
+import { parsePublishedFeed } from "./feed-verification.js";
 import { parseArticles } from "./parser.js";
 import { validateQuick } from "./validator.js";
 import { generateRSS } from "./generator.js";
 import { saveSnapshot } from "./snapshot.js";
+import { readFeedConfig } from "./feed-config.js";
 import type { FeedConfig } from "./types.js";
 
 const CONFIGS_DIR = join(import.meta.dir, "..", "configs");
 const FEEDS_DIR = join(import.meta.dir, "..", "feeds");
 const REPO = "leontloveless/ai-rss-feeds";
-const rssParser = new RSSParser({ timeout: 10000, headers: { "User-Agent": "ai-rss-feeds/1.0" } });
 
 const DISCOVERY_HEADERS = {
   "User-Agent":
@@ -77,7 +77,7 @@ export function normalizeUrl(raw: string): string {
 
 function configFeedUrl(config: FeedConfig): string {
   if (config.parserMode === "external") {
-    return config.rssExtraction?.feedUrl || config.url;
+    return config.rssExtraction.feedUrl;
   }
   return `https://raw.githubusercontent.com/${REPO}/main/feeds/${config.name}.xml`;
 }
@@ -86,7 +86,7 @@ function loadConfigs(): FeedConfig[] {
   if (!existsSync(CONFIGS_DIR)) return [];
   return readdirSync(CONFIGS_DIR)
     .filter((file) => file.endsWith(".json"))
-    .map((file) => JSON.parse(readFileSync(join(CONFIGS_DIR, file), "utf-8")) as FeedConfig);
+    .map((file) => readFeedConfig(join(CONFIGS_DIR, file)));
 }
 
 function githubKey(info: GitHubInfo): string {
@@ -94,7 +94,7 @@ function githubKey(info: GitHubInfo): string {
 }
 
 function configGitHubInfo(config: FeedConfig): GitHubInfo | null {
-  if (config.parserMode === "github-releases" && config.githubReleasesExtraction) {
+  if (config.parserMode === "github-releases") {
     return {
       owner: config.githubReleasesExtraction.owner,
       repo: config.githubReleasesExtraction.repo,
@@ -108,7 +108,7 @@ function findExistingFeed(url: string): ExistingFeed | null {
   const requestedGitHub = parseGitHubUrl(url);
   for (const config of loadConfigs()) {
     const source = normalizeUrl(config.url);
-    const upstream = config.rssExtraction?.feedUrl
+    const upstream = config.parserMode === "rss" || config.parserMode === "external"
       ? normalizeUrl(config.rssExtraction.feedUrl)
       : "";
     const configGitHub = configGitHubInfo(config);
@@ -196,28 +196,14 @@ function siteDomain(hostname: string): string {
 
 export async function validateFeedCandidate(feedUrl: string): Promise<DiscoveredFeed | null> {
   try {
-    const res = await tolerantFetch(feedUrl, {
+    const res = await fetchSource(feedUrl, {
       headers: DISCOVERY_HEADERS,
       signal: AbortSignal.timeout(12_000),
       redirect: "follow",
     });
     if (!res.ok) return null;
 
-    const text = await res.text();
-    const head = text.slice(0, 2000);
-    if (!head.includes("<rss") && !head.includes("<feed") && !head.includes("<?xml")) {
-      return null;
-    }
-
-    const parsed = await rssParser.parseString(text);
-    const items = parsed.items ?? [];
-    if (items.length === 0) return null;
-
-    const links = items
-      .slice(0, 3)
-      .map((item) => item.link?.trim())
-      .filter((link): link is string => !!link && link.startsWith("http"));
-    if (links.length === 0) return null;
+    const parsed = await parsePublishedFeed(await res.text());
 
     return {
       url: res.url || feedUrl,
@@ -226,7 +212,8 @@ export async function validateFeedCandidate(feedUrl: string): Promise<Discovered
       language: parsed.language?.trim(),
       author: (parsed.creator || parsed.author)?.trim(),
     };
-  } catch {
+  } catch (error) {
+    if (error instanceof SourceCertificateError) console.warn(`⚠️  ${error.message}`);
     return null;
   }
 }
@@ -393,7 +380,6 @@ async function addGitHubReleasesFeed(info: GitHubInfo): Promise<void> {
       language: "en",
       author: owner,
     },
-    selectors: { articleList: "", title: "", link: { source: "" } },
     parserMode: "github-releases",
     githubReleasesExtraction: {
       owner,
@@ -454,7 +440,7 @@ async function discoverExistingRSS(url: string): Promise<DiscoveredFeed | null> 
   addFeedPathCandidates(url, candidates);
 
   try {
-    const res = await tolerantFetch(url, {
+    const res = await fetchSource(url, {
       headers: DISCOVERY_HEADERS,
       signal: AbortSignal.timeout(15_000),
       redirect: "follow",
@@ -463,7 +449,8 @@ async function discoverExistingRSS(url: string): Promise<DiscoveredFeed | null> 
       const html = await res.text();
       candidates.push(...collectHtmlFeedCandidates(res.url || url, html));
     }
-  } catch {
+  } catch (error) {
+    if (error instanceof SourceCertificateError) throw error;
     // Discovery failures become an explicit deterministic-fallback result.
   }
 
@@ -519,7 +506,6 @@ async function main() {
         language: existingFeed.language || "en",
         author: existingFeed.author || hostname,
       },
-      selectors: { articleList: "", title: "", link: { source: "" } },
       parserMode: "external",
       rssExtraction: { feedUrl: existingFeed.url },
       createdAt: new Date().toISOString(),
