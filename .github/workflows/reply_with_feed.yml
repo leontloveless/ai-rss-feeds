@@ -1,0 +1,95 @@
+name: Reply with published feed
+
+on:
+  pull_request_target:
+    branches: [main]
+    types: [closed]
+
+permissions:
+  contents: read
+  pull-requests: read
+  issues: write
+
+concurrency:
+  group: published-feed-reply-${{ github.event.pull_request.number }}
+
+jobs:
+  reply:
+    if: >-
+      github.event.pull_request.merged &&
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      github.event.pull_request.user.login == 'github-actions[bot]' &&
+      startsWith(github.event.pull_request.head.ref, 'feed/issue-')
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Identify the generated feed
+        id: feed
+        uses: actions/github-script@v8
+        with:
+          script: |
+            const pr = context.payload.pull_request;
+            const branch = /^feed\/issue-([1-9]\d*)-\d+$/.exec(pr.head.ref);
+            if (!branch) return;
+
+            const files = await github.paginate(github.rest.pulls.listFiles, {
+              ...context.repo, pull_number: pr.number, per_page: 100,
+            });
+            const added = new Set(files.filter(file => file.status === 'added').map(file => file.filename));
+            const feeds = [...added].filter(path => /^feeds\/[a-z0-9]+(?:-[a-z0-9]+)*\.xml$/.test(path));
+            if (feeds.length !== 1) return;
+
+            const path = feeds[0];
+            const slug = path.slice('feeds/'.length, -'.xml'.length);
+            if (!added.has(`configs/${slug}.json`)) return;
+
+            core.setOutput('issue', branch[1]);
+            core.setOutput('url', `https://raw.githubusercontent.com/${context.repo.owner}/${context.repo.repo}/main/${path}`);
+
+      # Use the revision that supplied this workflow, never the PR head.
+      - uses: actions/checkout@v6
+        if: steps.feed.outputs.url != ''
+        with:
+          ref: ${{ github.workflow_sha }}
+          persist-credentials: false
+
+      - uses: oven-sh/setup-bun@v2
+        if: steps.feed.outputs.url != ''
+        with:
+          bun-version: 1.3.14
+
+      - name: Verify the public RSS
+        if: steps.feed.outputs.url != ''
+        shell: bash
+        env:
+          FEED_URL: ${{ steps.feed.outputs.url }}
+        run: |
+          set -euo pipefail
+          bun install --frozen-lockfile
+          for attempt in 1 2 3; do
+            if bun run src/feed-verification.ts --url "$FEED_URL"; then
+              exit 0
+            fi
+            if [ "$attempt" -lt 3 ]; then sleep 10; fi
+          done
+          exit 1
+
+      - name: Reply to the original issue
+        if: steps.feed.outputs.url != ''
+        uses: actions/github-script@v8
+        env:
+          ISSUE_NUMBER: ${{ steps.feed.outputs.issue }}
+          FEED_URL: ${{ steps.feed.outputs.url }}
+        with:
+          script: |
+            const issue_number = Number(process.env.ISSUE_NUMBER);
+            const target = { ...context.repo, issue_number };
+            const pr = context.payload.pull_request;
+            const marker = `<!-- published-feed-pr:${pr.number} -->`;
+            const comments = await github.paginate(github.rest.issues.listComments, target);
+            if (comments.some(comment => comment.user?.login === 'github-actions[bot]' && comment.body?.includes(marker))) return;
+
+            await github.rest.issues.createComment({
+              ...target,
+              body: `The feed is live after #${pr.number} merged.\n\n[Subscribe to the RSS feed](${process.env.FEED_URL})\n\n${marker}`,
+            });

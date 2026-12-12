@@ -77,7 +77,7 @@ https://raw.githubusercontent.com/leontloveless/ai-rss-feeds/main/feeds/{name}.x
 1. [Open a new issue](https://github.com/leontloveless/ai-rss-feeds/issues/new?template=new_feed.yml)
 2. Paste the blog URL
 3. The deterministic workflow discovers and validates the source
-4. Native RSS/Atom entries are added through an automatically merged PR, and the issue closes automatically. Generated feeds open a draft PR for review and merge.
+4. Native RSS/Atom entries are added through an automatically merged PR, and the issue closes automatically. Generated feeds open a draft PR for review. After merge, the workflow verifies the public RSS and replies to the original issue with the subscription link.
 
 GitHub repository URLs use the Releases API. Pages with native RSS/Atom use that
 upstream feed directly, without a manual publishing step. Normal branch protection
