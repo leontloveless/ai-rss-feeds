@@ -83,7 +83,6 @@ export async function enrichDates(articles: Article[]): Promise<Article[]> {
 
   // Take only the first MAX_ARTICLES (they're typically newest-first on the page)
   const toEnrich = articles.slice(0, MAX_ARTICLES);
-  const rest = articles.slice(MAX_ARTICLES);
 
   console.log(
     `  📅 Enriching dates for ${toEnrich.length} articles from detail pages...`

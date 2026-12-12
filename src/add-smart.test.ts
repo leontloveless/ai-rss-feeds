@@ -126,3 +126,14 @@ test("accepts a valid native feed when article pages block automated requests", 
   });
   expect(requestedUrls).toEqual([feedUrl]);
 });
+
+test("rejects a native feed when its certificate cannot be verified", async () => {
+  let calls = 0;
+  globalThis.fetch = (async () => {
+    calls++;
+    throw new Error("UNABLE_TO_VERIFY_LEAF_SIGNATURE");
+  }) as unknown as typeof fetch;
+
+  await expect(validateFeedCandidate("https://example.com/feed")).resolves.toBeNull();
+  expect(calls).toBe(1);
+});

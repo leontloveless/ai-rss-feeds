@@ -1,4 +1,4 @@
-export interface FeedConfig {
+interface FeedMetadata {
   name: string;
   url: string;
   feed: {
@@ -7,19 +7,33 @@ export interface FeedConfig {
     language: string;
     author?: string;
   };
-  selectors: {
-    articleList: string;
-    title: string;
-    date?: string;
-    description?: string;
-    link: {
-      selector?: string; // optional selector RELATIVE to articleList for the link element
-      source: string; // "attr:href" | "text"
-      prefix?: string;
-    };
+  selectors?: unknown; // legacy configs may include unused selectors in other modes
+  createdAt: string;
+  lastHealed?: string;
+}
+
+interface CssSelectors {
+  articleList: string;
+  articleItem?: string; // when articleList selects containers, relative to each container
+  title: string;
+  date?: string | null;
+  description?: string | null;
+  link: {
+    selector?: string; // relative to the individual article
+    source: string; // "attr:href" | "text"
+    prefix?: string;
   };
-  parserMode?: "css" | "json" | "changelog" | "github-releases" | "rss" | "external"; // default: "css"
-  jsonExtraction?: {
+}
+
+interface CssMode {
+  parserMode?: "css";
+  selectors: CssSelectors;
+  dateFormat?: string;
+}
+
+interface JsonMode {
+  parserMode: "json";
+  jsonExtraction: {
     scriptSelector: string; // e.g., 'script#__NEXT_DATA__'
     dataPath: string; // e.g., 'props.pageProps.posts'
     fields: {
@@ -30,13 +44,21 @@ export interface FeedConfig {
     };
     linkTemplate?: string; // e.g., 'https://example.com/news/{slug.current}'
   };
-  githubReleasesExtraction?: {
+}
+
+interface GithubReleasesMode {
+  parserMode: "github-releases";
+  githubReleasesExtraction: {
     owner: string; // e.g., "openclaw"
     repo: string; // e.g., "openclaw"
     includePrerelease?: boolean; // default: false
     limit?: number; // default: 50
   };
-  rssExtraction?: {
+}
+
+interface RssMode<Mode extends "rss" | "external"> {
+  parserMode: Mode;
+  rssExtraction: {
     feedUrl: string; // upstream RSS/Atom feed URL to mirror
     linkRewrite?: {
       from: string;
@@ -44,16 +66,21 @@ export interface FeedConfig {
     };
     categoryLinkPrefix?: string; // use category slugs when upstream item links are unusable
   };
+}
+
+interface ChangelogMode {
+  parserMode: "changelog";
   changelogExtraction?: {
     versionPattern?: string; // regex for version headings, default: "^## \\[?(.+?)\\]?"
     datePattern?: string; // regex to extract date from heading, default: tries common formats
     linkTemplate?: string; // e.g., "https://github.com/org/repo/releases/tag/v{version}"
     sections?: string[]; // which ### sections to include, default: all
   };
-  dateFormat?: string;
-  createdAt: string;
-  lastHealed?: string;
 }
+
+export type FeedConfig = FeedMetadata & (
+  CssMode | JsonMode | GithubReleasesMode | RssMode<"rss"> | RssMode<"external"> | ChangelogMode
+);
 
 export interface Snapshot {
   lastSuccess: string;

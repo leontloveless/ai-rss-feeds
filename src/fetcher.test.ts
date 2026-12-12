@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, test } from "bun:test";
-import { fetchHTML } from "./fetcher.js";
+import { fetchHTML, isReachable } from "./fetcher.js";
 
 const originalFetch = globalThis.fetch;
 
@@ -28,4 +28,28 @@ describe("fetchHTML access blocks", () => {
       "HTTP 403 Forbidden — access is blocked. This site cannot be scraped with static HTTP requests."
     );
   });
+});
+
+test("a source certificate failure aborts an HTML fetch without retrying", async () => {
+  let calls = 0;
+  globalThis.fetch = (async () => {
+    calls++;
+    throw new Error("unable to verify the first certificate");
+  }) as unknown as typeof fetch;
+
+  await expect(fetchHTML("https://example.com", 100)).rejects.toThrow(
+    "TLS certificate verification failed for https://example.com"
+  );
+  expect(calls).toBe(1);
+});
+
+test("an article with a failed certificate check is unreachable", async () => {
+  let calls = 0;
+  globalThis.fetch = (async () => {
+    calls++;
+    throw new Error("CERT_HAS_EXPIRED");
+  }) as unknown as typeof fetch;
+
+  await expect(isReachable("https://example.com/article", 100)).resolves.toBe(false);
+  expect(calls).toBe(1);
 });

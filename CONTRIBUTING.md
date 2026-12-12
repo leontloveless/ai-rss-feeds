@@ -22,17 +22,23 @@ Open a [new feed issue](https://github.com/leontloveless/ai-rss-feeds/issues/new
 
 ### Technical Limitations
 
-- **Static HTML only** — our parser uses Cheerio (server-side HTML parsing). JavaScript-rendered pages are not supported.
+- **Static responses only** — Cheerio reads the HTML returned by the source. Pages can also expose structured data in the response. The updater does not run client-side JavaScript.
 - **GitHub Models token limit** — very large pages may need manual config tuning.
 
 ## Contributing Code
 
-PRs are welcome! The project uses TypeScript + Bun. Run `bun install` to get started.
+The project uses TypeScript and Bun. Run `bun install --frozen-lockfile` to install dependencies.
 
 ```bash
-bun run update          # Update all feeds
-bun run validate        # Validate without writing
-bun run add <url>       # Add a new feed
-bun run readme          # Regenerate README tables
-bun typecheck           # Type check
+bun run check                    # Type check, validate configs, run tests, and check README
+bun run validate --name <slug>   # Check a live feed without writing files
+bun run update:one <slug>         # Regenerate a feed and write its health snapshot
+bun run add <url>                 # Add a new feed
+bun run readme                    # Regenerate README tables
 ```
+
+`bun run validate` validates all configured feeds without writing files. Generated feeds run the same six checks as an update. Native feeds check upstream RSS or Atom and article links. The command exits nonzero if a feed fails or the requested slug does not exist.
+
+The pull request workflow runs `bun run check` on the PR head. The status reporter attaches `feed/verify` to that commit. Feed automation runs the same checks before publishing its candidate commit. Scheduled updates publish successful feeds and health snapshots, list failures in the run summary, and report failure if a feed could not be updated.
+
+Once both check workflows are on `main` and a PR receives `feed/verify`, require that status on `main` with GitHub Actions as the expected source. Use a required status check without a pull-request-only rule so the scheduled updater and healer can publish checked commits. Keep the up-to-date-branch option off so a native-feed PR can use its verified head. Git rejects a scheduled push if `main` has moved and the update would require rewriting history.

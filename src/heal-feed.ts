@@ -6,24 +6,25 @@
  *   GITHUB_TOKEN=xxx bun run src/heal-feed.ts ollama
  */
 
-import { existsSync, readFileSync, writeFileSync } from "fs";
+import { existsSync, writeFileSync } from "fs";
 import { join } from "path";
 import type { FeedConfig } from "./types.js";
 import { fetchGitHubAPI, fetchHTML } from "./fetcher.js";
 import { generateConfig } from "./llm.js";
 import { parseArticles } from "./parser.js";
 import { validateQuick } from "./validator.js";
+import { readFeedConfig } from "./feed-config.js";
 
 const CONFIGS_DIR = join(import.meta.dir, "..", "configs");
 
 async function fetchConfigSource(config: FeedConfig): Promise<string> {
-  if (config.parserMode === "github-releases" && config.githubReleasesExtraction) {
+  if (config.parserMode === "github-releases") {
     const ext = config.githubReleasesExtraction;
     console.log(`⬇️  Fetching GitHub Releases API (${ext.owner}/${ext.repo})...`);
     return await fetchGitHubAPI(ext.owner, ext.repo, ext.limit);
   }
 
-  if (config.parserMode === "rss" && config.rssExtraction) {
+  if (config.parserMode === "rss") {
     console.log(`⬇️  Fetching upstream RSS (${config.rssExtraction.feedUrl})...`);
     return await fetchHTML(config.rssExtraction.feedUrl);
   }
@@ -49,9 +50,7 @@ async function main() {
     process.exit(1);
   }
 
-  const oldConfig = JSON.parse(
-    readFileSync(configPath, "utf-8")
-  ) as FeedConfig;
+  const oldConfig = readFeedConfig(configPath);
   console.log(`\n🔧 Healing feed: ${feedName} (${oldConfig.url})\n`);
 
   if (oldConfig.parserMode === "external") {
@@ -107,8 +106,8 @@ async function main() {
   writeFileSync(configPath, JSON.stringify(newConfig, null, 2));
 
   console.log(`\n✅ Feed healed!`);
-  console.log(`   Old selectors: ${JSON.stringify(oldConfig.selectors.articleList)}`);
-  console.log(`   New selectors: ${JSON.stringify(newConfig.selectors.articleList)}`);
+  console.log(`   Old selectors: ${JSON.stringify(oldConfig.selectors)}`);
+  console.log(`   New selectors: ${JSON.stringify(newConfig.selectors)}`);
   console.log(`   Articles: ${newArticles.length}`);
 }
 

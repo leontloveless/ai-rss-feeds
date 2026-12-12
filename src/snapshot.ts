@@ -3,7 +3,7 @@
  */
 
 import { existsSync, readFileSync, writeFileSync, mkdirSync } from "fs";
-import { join, dirname } from "path";
+import { join } from "path";
 import type { Article, Snapshot } from "./types.js";
 
 const CACHE_DIR = join(import.meta.dir, "..", "cache");
