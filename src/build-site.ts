@@ -143,7 +143,13 @@ function rssActions(source: Source, prefix: string): string {
   </span>`;
 }
 
-function page(title: string, description: string, prefix: string, main: string, alternate = ""): string {
+function page(
+  title: string,
+  description: string,
+  prefix: string,
+  main: string,
+  { alternate = "", edition }: { alternate?: string; edition?: string } = {},
+): string {
   return `<!doctype html>
 <html lang="en">
 <head>
@@ -160,19 +166,19 @@ function page(title: string, description: string, prefix: string, main: string, 
 <body>
   <a class="skip-link" href="#main">Skip to content</a>
   <header class="shell masthead">
-    <nav aria-label="Main navigation">
-      <a href="${prefix || "./"}#directory">All feeds</a>
-      <a href="${requestUrl}">Request a feed</a>
-    </nav>
     <div class="nameplate">
+      ${edition ? `<time class="masthead-edition" datetime="${edition}" title="Latest successful feed check" hidden></time>` : ""}
       <a class="brand" href="${prefix || "./"}">AI RSS Feeds</a>
-      <p>Tech blogs, AI research, and software releases</p>
+      <p>An open directory of feeds from across the web</p>
     </div>
   </header>
   ${main}
   <footer class="shell footer">
     <span>AI RSS Feeds</span>
-    <a href="${repository}">GitHub</a>
+    <nav aria-label="Footer">
+      <a href="${requestUrl}">Request a feed</a>
+      <a href="${repository}">GitHub</a>
+    </nav>
   </footer>
   <div class="toast" id="copy-status" role="status" aria-live="polite"></div>
 </body>
@@ -227,8 +233,8 @@ function recentReleases(sources: Source[]): string {
     const excerpt = entry.excerpt ?? "";
     const preview = excerpt.length > 116 ? `${excerpt.slice(0, 117).replace(/\s+\S*$/, "")}…` : excerpt;
     return `<li>
-      <h3><a href="${escapeMarkup(entry.link)}">${project}${escapeMarkup(title)}</a></h3>
       ${renderDate(entry.date, false)}
+      <h3><a href="${escapeMarkup(entry.link)}">${project}${escapeMarkup(title)}</a></h3>
       ${preview ? `<p>${escapeMarkup(preview)}</p>` : ""}
     </li>`;
   }).join("\n");
@@ -263,8 +269,12 @@ function home(sources: Source[]): string {
     .join("\n");
   const releases = recentReleases(sources);
   const sections = topicSections(sources);
+  const edition = sources.reduce<string | undefined>((latest, source) => {
+    const checked = source.xml ? isoDate(source.snapshot?.lastSuccess) : undefined;
+    return checked && (!latest || checked > latest) ? checked : latest;
+  }, undefined);
 
-  return page("AI RSS Feeds — Find voices worth following", "Discover RSS feeds for tech blogs and software releases.", "", `
+  return page("AI RSS Feeds — Find voices worth following", "Browse and subscribe to RSS feeds for news, independent writing, video channels, software releases, and more.", "", `
   <main class="shell" id="main">
     <div class="front-page">
       <section class="hero" aria-labelledby="hero-title">
@@ -306,7 +316,7 @@ function home(sources: Source[]): string {
         <button class="copy-button" id="reset" type="button">Clear filters</button>
       </div>
     </section>
-  </main>`);
+  </main>`, { edition });
 }
 
 function sourcePage(source: Source): string {
@@ -343,7 +353,7 @@ function sourcePage(source: Source): string {
       ${context ? `<p>${context}</p>` : ""}
       ${entries ? `<ul>${entries}</ul>` : ""}
     </section>
-  </main>`, alternate);
+  </main>`, { alternate });
 }
 
 function opml(sources: Source[], base: string): string {
