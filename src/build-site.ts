@@ -1,6 +1,7 @@
 import { copyFileSync, cpSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import RSSParser from "rss-parser";
+import { catalogSlug } from "./feed-catalog.js";
 import { readFeedConfig } from "./feed-config.js";
 import { loadSnapshot } from "./snapshot.js";
 import type { FeedConfig, Snapshot } from "./types.js";
@@ -419,24 +420,31 @@ async function build(): Promise<void> {
   if (!files.length) throw new Error("No feed configs found");
   const sources = await Promise.all(files.map((file) => loadSource(readFeedConfig(join(configsDir, file)))));
   sources.sort((a, b) => a.title.localeCompare(b.title, "en"));
+  const catalog = sources.filter(({ slug }) => catalogSlug(slug) === slug);
+  const catalogSlugs = new Set(catalog.map(({ slug }) => slug));
+  for (const { slug } of sources) {
+    const primary = catalogSlug(slug);
+    if (!catalogSlugs.has(primary)) throw new Error(`Missing catalog source ${primary} for ${slug}`);
+  }
 
   rmSync(output, { force: true, recursive: true });
-  write("index.html", home(sources, base));
-  write("feeds.opml", opml(sources, base?.href ?? rawFeeds));
+  write("index.html", home(catalog, base));
+  write("feeds.opml", opml(catalog, base?.href ?? rawFeeds));
   if (base) {
-    write("sitemap.xml", sitemap(sources, base));
+    write("sitemap.xml", sitemap(catalog, base));
     write("robots.txt", `User-agent: *\nDisallow:\n\nSitemap: ${new URL("sitemap.xml", base).href}\n`);
   }
   for (const source of sources) {
     const path = sourcePath(source.slug);
-    write(`${path}index.html`, sourcePage(source, base ? new URL(path, base) : undefined));
+    const canonical = sourcePath(catalogSlug(source.slug));
+    write(`${path}index.html`, sourcePage(source, base ? new URL(canonical, base) : undefined));
     if (source.xml) write(source.rss, source.xml);
   }
   for (const file of ["favicon.ico", "site.css", "site.js", "analytics.js"]) copyFileSync(join(assets, file), join(output, file));
   cpSync(join(assets, "assets"), join(output, "assets"), { recursive: true });
   const hosted = sources.filter((source) => source.xml).length;
-  const native = sources.filter((source) => source.kind === "native").length;
-  console.log(`Built ${sources.length} source pages, ${hosted} RSS files, and ${hosted + native} OPML subscriptions in dist/site`);
+  const subscriptions = catalog.filter(hasFeed).length;
+  console.log(`Built ${sources.length} source pages, ${hosted} RSS files, and ${subscriptions} OPML subscriptions in dist/site`);
 }
 
 if (import.meta.main) await build();

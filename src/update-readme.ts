@@ -6,6 +6,7 @@
 
 import { readdirSync, readFileSync, writeFileSync, existsSync } from "fs";
 import { join } from "path";
+import { catalogSlug } from "./feed-catalog.js";
 import { readFeedConfig } from "./feed-config.js";
 import type { FeedConfig } from "./types.js";
 
@@ -79,70 +80,68 @@ function tableRow(...cells: string[]): string {
 }
 
 export function generateTable(feeds: FeedInfo[]): string {
-  const blogs = feeds.filter(
+  const catalog = feeds.filter(({ name }) => catalogSlug(name) === name);
+  const blogs = catalog.filter(
     (f) =>
       f.config.parserMode !== "github-releases" &&
       f.config.parserMode !== "changelog" &&
       f.config.parserMode !== "external"
   );
-  const external = feeds.map(({ config }) => config).filter((config) => config.parserMode === "external");
-  const releases = feeds.filter(
+  const external = catalog.map(({ config }) => config).filter((config) => config.parserMode === "external");
+  const releases = catalog.filter(
     (f) => f.config.parserMode === "github-releases"
   );
-  const changelogs = feeds.filter(
+  const changelogs = catalog.filter(
     (f) => f.config.parserMode === "changelog"
   );
 
   const lines: string[] = [];
 
   if (blogs.length > 0) {
-    lines.push(`### Blogs (${blogs.length})\n`);
-    lines.push("| Blog | Feed | Status |");
+    lines.push(`### Websites (${blogs.length})\n`);
+    lines.push("| Source | Feed | Entries |");
     lines.push("|------|------|--------|");
     for (const f of blogs) {
       const source = `[${f.config.feed.title}](${getSourceUrl(f.config)})`;
       const subscribe = `[Subscribe](https://raw.githubusercontent.com/${REPO}/main/feeds/${f.name}.xml)`;
-      const status = `✅ ${getItemLabel(f.config, f.itemCount)}`;
-      lines.push(tableRow(source, subscribe, status));
+      lines.push(tableRow(source, subscribe, getItemLabel(f.config, f.itemCount)));
     }
     lines.push("");
   }
 
   if (external.length > 0) {
     lines.push(`### External RSS (${external.length})\n`);
-    lines.push("| Blog | Feed | Status |");
+    lines.push("| Source | Feed | Provider |");
     lines.push("|------|------|--------|");
     for (const config of external) {
       const source = `[${config.feed.title}](${config.url})`;
       const feedUrl = config.rssExtraction.feedUrl;
       const subscribe = `[Subscribe](${feedUrl})`;
-      lines.push(tableRow(source, subscribe, "✅ native RSS"));
+      lines.push(tableRow(source, subscribe, "Publisher"));
     }
     lines.push("");
   }
 
   if (releases.length > 0) {
     lines.push(`### GitHub Releases (${releases.length})\n`);
-    lines.push("| Project | Feed | Status |");
+    lines.push("| Project | Feed | Entries |");
     lines.push("|---------|------|--------|");
     for (const f of releases) {
       const source = `[${getSourceLabel(f.config)}](${getSourceUrl(f.config)})`;
       const subscribe = `[Subscribe](https://raw.githubusercontent.com/${REPO}/main/feeds/${f.name}.xml)`;
-      const status = `✅ ${getItemLabel(f.config, f.itemCount)}`;
-      lines.push(tableRow(source, subscribe, status));
+      lines.push(tableRow(source, subscribe, getItemLabel(f.config, f.itemCount)));
     }
     lines.push("");
   }
 
   if (changelogs.length > 0) {
     lines.push(`### Changelogs (${changelogs.length})\n`);
-    lines.push("| Project | Feed | Status |");
+    lines.push("| Project | Feed | Entries |");
     lines.push("|---------|------|--------|");
     for (const f of changelogs) {
       const source = `[${f.config.feed.title}](${getSourceUrl(f.config)})`;
       const subscribe = `[Subscribe](https://raw.githubusercontent.com/${REPO}/main/feeds/${f.name}.xml)`;
-      const status = `✅ ${getItemLabel(f.config, f.itemCount)}`;
-      lines.push(tableRow(source, subscribe, status));
+      lines.push(tableRow(source, subscribe, getItemLabel(f.config, f.itemCount)));
     }
     lines.push("");
   }
