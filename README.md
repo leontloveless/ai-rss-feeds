@@ -15,9 +15,9 @@ python3 -m http.server 4173 --bind 127.0.0.1 --directory dist/site
 
 Open [the local directory](http://127.0.0.1:4173/). The build reads the checked-in configs, RSS files, and health snapshots. It writes the site and copies the generated RSS files into `dist/site/`. The build requires no live fetches or model calls.
 
-The [Deploy feed directory workflow](.github/workflows/deploy_site.yml) serves `dist/site/` through Cloudflare Workers Static Assets. It runs on pushes to `main` and after the Feed update, repair, and intake workflows complete. Each deployment reads the current `main` branch so successfully published snapshots reach the directory even when an upstream feed fails. The public `/revision.txt` identifies the serving commit, and the workflow checks it before redeploying.
+The production directory is [rss.funsites.app](https://rss.funsites.app/). The [Deploy feed directory workflow](.github/workflows/deploy_site.yml) serves `dist/site/` through Cloudflare Workers Static Assets. It runs on pushes to `main` and after the Feed update, repair, and intake workflows complete. Each deployment reads the current `main` branch so successfully published snapshots reach the directory even when an upstream feed fails. The public `/revision.txt` identifies the serving commit, and the workflow checks it before redeploying.
 
-Set the repository variable `SITE_URL` to the production HTTPS origin. Set the `CLOUDFLARE_ACCOUNT_ID` and `CLOUDFLARE_API_TOKEN` secrets for the production Worker. The build uses `SITE_URL` for generated feed URLs in the OPML export. Local builds without this variable use the existing GitHub RSS URLs.
+Set the repository variable `SITE_URL` to `https://rss.funsites.app`. Set the `CLOUDFLARE_ACCOUNT_ID` and `CLOUDFLARE_API_TOKEN` secrets for the production Worker. The GitHub Actions token needs Editor access to the `ai-rss-feeds` Worker. The initial domain binding is declared in `cloudflare.config.ts`. Routine deployments upload a version and direct traffic to it. The build uses `SITE_URL` for generated feed URLs in the OPML export. Local builds without this variable use the existing GitHub RSS URLs.
 
 ## 📖 Available Feeds
 

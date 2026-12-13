@@ -70,7 +70,12 @@ jobs:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           REVISION: ${{ steps.revision.outputs.sha }}
         run: |
-          npm exec --yes --package=cf@1.1.0 -- cf deploy ./dist/site --message "GitHub main $REVISION"
+          cf_cli() { npm exec --yes --package=cf@1.1.0 -- cf "$@"; }
+          cf_cli workers versions create --prebuilt --tag "$REVISION" --message "GitHub main $REVISION"
+          version=$(cf_cli workers versions list --worker ai-rss-feeds --per-page 10 --quiet |
+            jq -er --arg tag "$REVISION" '(.items // .versions // .) | map(select(.annotations["workers/tag"] == $tag)) | .[0].id // empty')
+          versions=$(jq -cn --arg id "$version" '[{version_id:$id, percentage:100}]')
+          cf_cli workers deployments create --worker ai-rss-feeds --strategy percentage --versions "$versions"
       - if: steps.revision.outputs.changed == 'true'
         name: Verify the deployed website and feeds
         env:
