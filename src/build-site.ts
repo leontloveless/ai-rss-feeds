@@ -167,6 +167,7 @@ function page(
   <meta name="theme-color" content="#f4ede2">
   <title>${escapeMarkup(title)}</title>
   ${canonical ? `<link rel="canonical" href="${escapeMarkup(canonical.href)}">` : ""}
+  <link rel="icon" href="${prefix}favicon.ico" sizes="16x16 32x32 48x48 64x64">
   <link rel="stylesheet" href="${prefix}site.css">
   ${alternate}
   <script src="${prefix}site.js" defer></script>
@@ -431,7 +432,7 @@ async function build(): Promise<void> {
     write(`${path}index.html`, sourcePage(source, base ? new URL(path, base) : undefined));
     if (source.xml) write(source.rss, source.xml);
   }
-  for (const file of ["site.css", "site.js", "analytics.js"]) copyFileSync(join(assets, file), join(output, file));
+  for (const file of ["favicon.ico", "site.css", "site.js", "analytics.js"]) copyFileSync(join(assets, file), join(output, file));
   cpSync(join(assets, "assets"), join(output, "assets"), { recursive: true });
   const hosted = sources.filter((source) => source.xml).length;
   const native = sources.filter((source) => source.kind === "native").length;
