@@ -155,6 +155,7 @@ function page(title: string, description: string, prefix: string, main: string, 
   <link rel="stylesheet" href="${prefix}site.css">
   ${alternate}
   <script src="${prefix}site.js" defer></script>
+  <script src="${prefix}analytics.js" defer></script>
 </head>
 <body>
   <a class="skip-link" href="#main">Skip to content</a>
@@ -387,7 +388,7 @@ async function build(): Promise<void> {
     write(`sources/${source.slug}/index.html`, sourcePage(source));
     if (source.xml) write(source.rss, source.xml);
   }
-  for (const file of ["site.css", "site.js"]) copyFileSync(join(assets, file), join(output, file));
+  for (const file of ["site.css", "site.js", "analytics.js"]) copyFileSync(join(assets, file), join(output, file));
   cpSync(join(assets, "assets"), join(output, "assets"), { recursive: true });
   const hosted = sources.filter((source) => source.xml).length;
   const native = sources.filter((source) => source.kind === "native").length;
