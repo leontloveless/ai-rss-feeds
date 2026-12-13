@@ -30,11 +30,12 @@ Open a [new feed issue](https://github.com/leontloveless/ai-rss-feeds/issues/new
 The project uses TypeScript and Bun. Run `bun install --frozen-lockfile` to install dependencies.
 
 ```bash
-bun run check                    # Type check, validate configs, run tests, and check README
+bun run check                    # Type check, validate configs, run tests, check README, and build the site
 bun run validate --name <slug>   # Check a live feed without writing files
 bun run update:one <slug>         # Regenerate a feed and write its health snapshot
 bun run add <url>                 # Add a new feed
 bun run readme                    # Regenerate README tables
+bun run site:build                # Build the static directory from checked-in feed data
 ```
 
 `bun run validate` validates all configured feeds without writing files. Generated feeds run the same six checks as an update. Native feeds check upstream RSS or Atom and article links. The command exits nonzero if a feed fails or the requested slug does not exist.
