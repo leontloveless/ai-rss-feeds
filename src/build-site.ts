@@ -177,7 +177,7 @@ function page(
   <a class="skip-link" href="#main">Skip to content</a>
   <header class="shell masthead">
     <div class="nameplate">
-      ${edition ? `<time class="masthead-edition" datetime="${edition}" title="Latest successful feed check" hidden></time>` : ""}
+      ${edition ? `<time class="masthead-edition" datetime="${edition}" title="Latest successful feed check"></time>` : ""}
       <a class="brand" href="${prefix || "./"}">AI RSS Feeds</a>
       <p>An open directory of feeds from across the web</p>
     </div>
