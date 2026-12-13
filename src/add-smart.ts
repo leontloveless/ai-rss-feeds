@@ -19,16 +19,13 @@ import { writeFileSync, mkdirSync, readdirSync, existsSync } from "fs";
 import { join } from "path";
 import { fetchGitHubAPI, fetchSource, SourceCertificateError } from "./fetcher.js";
 import { parsePublishedFeed } from "./feed-verification.js";
-import { parseArticles } from "./parser.js";
-import { validateQuick } from "./validator.js";
-import { generateRSS } from "./generator.js";
-import { saveSnapshot } from "./snapshot.js";
+import { prepareFeed } from "./prepare-feed.js";
+import { savePreparedFeed } from "./snapshot.js";
+import { normalizeUrl, rawFeedUrl, subscriptionFor } from "./subscription.js";
 import { readFeedConfig } from "./feed-config.js";
 import type { FeedConfig } from "./types.js";
 
 const CONFIGS_DIR = join(import.meta.dir, "..", "configs");
-const FEEDS_DIR = join(import.meta.dir, "..", "feeds");
-const REPO = "leontloveless/ai-rss-feeds";
 
 const DISCOVERY_HEADERS = {
   "User-Agent":
@@ -56,30 +53,10 @@ interface DiscoveredFeed {
   author?: string;
 }
 
-export function normalizeUrl(raw: string): string {
-  try {
-    const url = new URL(raw);
-    url.hash = "";
-    // Query parameters can identify a feed (YouTube channels and playlists).
-    // Remove tracking parameters while preserving source identity.
-    for (const key of [...url.searchParams.keys()]) {
-      if (/^utm_/i.test(key) || ["fbclid", "gclid"].includes(key)) {
-        url.searchParams.delete(key);
-      }
-    }
-    url.searchParams.sort();
-    url.pathname = url.pathname.replace(/\/+$/, "") || "/";
-    return url.href.replace(/\/$/, "");
-  } catch {
-    return raw.replace(/\/+$/, "");
-  }
-}
+export { normalizeUrl };
 
 function configFeedUrl(config: FeedConfig): string {
-  if (config.parserMode === "external") {
-    return config.rssExtraction.feedUrl;
-  }
-  return `https://raw.githubusercontent.com/${REPO}/main/feeds/${config.name}.xml`;
+  return subscriptionFor(config).href;
 }
 
 function loadConfigs(): FeedConfig[] {
@@ -390,45 +367,21 @@ async function addGitHubReleasesFeed(info: GitHubInfo): Promise<void> {
     createdAt: new Date().toISOString(),
   };
 
-  // Parse and validate
-  const articles = await parseArticles(json, config);
-  console.log(`📝 Parsed ${articles.length} releases`);
-
-  if (articles.length === 0) {
-    throw new Error("No releases parsed");
-  }
-
-  const validation = validateQuick(articles);
-  if (!validation.valid) {
-    throw new Error(`Validation failed: ${validation.errors.join("; ")}`);
-  }
-  if (validation.warnings.length > 0) {
-    for (const w of validation.warnings) {
-      console.warn(`⚠️  ${w}`);
-    }
-  }
-
-  // Generate RSS
-  const xml = generateRSS(articles, config);
-
-  // Save
-  mkdirSync(CONFIGS_DIR, { recursive: true });
-  mkdirSync(FEEDS_DIR, { recursive: true });
-
-  writeFileSync(join(CONFIGS_DIR, `${name}.json`), JSON.stringify(config, null, 2));
-  writeFileSync(join(FEEDS_DIR, `${name}.xml`), xml);
-  saveSnapshot(name, articles);
+  const prepared = await prepareFeed(config, { source: json });
+  if ("reason" in prepared) throw new Error(prepared.reason);
+  for (const warning of prepared.warnings) console.warn(`⚠️  ${warning}`);
+  savePreparedFeed(config, prepared, true);
 
   console.log(`\n✅ Feed added successfully!`);
   console.log(`   Config: configs/${name}.json`);
   console.log(`   Feed:   feeds/${name}.xml`);
-  console.log(`   Items:  ${articles.length}`);
+  console.log(`   Items:  ${prepared.publishedCount}`);
   console.log(
     `\n📖 Subscribe: https://raw.githubusercontent.com/leontloveless/ai-rss-feeds/main/feeds/${name}.xml`
   );
   process.stdout.write("result=new_generated\n");
   process.stdout.write(`config_name=${name}\n`);
-  process.stdout.write(`feed_url=https://raw.githubusercontent.com/${REPO}/main/feeds/${name}.xml\n`);
+  process.stdout.write(`feed_url=${rawFeedUrl(name)}\n`);
 }
 
 /**
@@ -472,6 +425,10 @@ async function main() {
 
   // Check if this request is already covered before doing any work.
   const existing = findExistingFeed(url);
+  if (existing && subscriptionFor(existing.config).paused) {
+    process.stdout.write("result=existing_paused\n");
+    return;
+  }
   if (existing) {
     console.log(`\n✅ Existing feed already configured: ${existing.config.name}`);
     console.log(`📖 Subscribe: ${existing.feedUrl}`);
@@ -493,6 +450,11 @@ async function main() {
   console.log("🔍 Checking for existing RSS feed...");
   const existingFeed = await discoverExistingRSS(url);
   if (existingFeed) {
+    const matched = findExistingFeed(existingFeed.url);
+    if (matched && subscriptionFor(matched.config).paused) {
+      process.stdout.write("result=existing_paused\n");
+      return;
+    }
     console.log(`\n✅ Native RSS feed found: ${existingFeed.url}`);
     // Create minimal config for README tracking (parserMode=external, no generated feed file)
     const name = uniqueConfigName(deriveConfigName(url), undefined, url);

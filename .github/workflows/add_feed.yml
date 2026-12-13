@@ -89,7 +89,7 @@ jobs:
               VERIFIED_URL="${EXISTING_URL:-$FEED_URL}"
               VERIFY_TARGET=(--url "$VERIFIED_URL")
               ;;
-            agentic_fallback)
+            agentic_fallback|existing_paused)
               echo "verified=false" >> "$GITHUB_OUTPUT"
               exit 0
               ;;
@@ -155,7 +155,9 @@ jobs:
 
             let body;
             let closeIssue = false;
-            if (result === 'existing' && verified) {
+            if (result === 'existing_paused') {
+              body = 'This feed is registered, and subscriptions are paused while its source identity is checked.';
+            } else if (result === 'existing' && verified) {
               body = `✅ Feed already exists${existingConfig ? ` as \`${existingConfig}\`` : ''}.\n\n📖 Subscribe: \`${feedUrl}\``;
               closeIssue = true;
             } else if (result === 'new_native' && verified && prUrl && published) {

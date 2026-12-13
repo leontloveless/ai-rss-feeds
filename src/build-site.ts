@@ -4,6 +4,7 @@ import RSSParser from "rss-parser";
 import { catalogSlug } from "./feed-catalog.js";
 import { readFeedConfig } from "./feed-config.js";
 import { loadSnapshot } from "./snapshot.js";
+import { subscriptionFor } from "./subscription.js";
 import type { FeedConfig, Snapshot } from "./types.js";
 
 const root = join(import.meta.dir, "..");
@@ -61,7 +62,8 @@ interface Source {
   title: string;
   label: string;
   description: string;
-  url: string;
+  url?: string;
+  paused: boolean;
   kind: keyof typeof kinds;
   rss: string;
   xml?: string;
@@ -93,19 +95,21 @@ function renderDate(date: string | undefined, showYear = true): string {
 }
 
 async function loadSource(config: FeedConfig): Promise<Source> {
-  const { name: slug, url, feed } = config;
+  const { name: slug, feed } = config;
+  const subscription = subscriptionFor(config, `feeds/${slug}.xml`);
   const source: Source = {
     slug,
     title: feed.title,
     label: feed.title,
     description: feed.description,
-    url,
+    url: subscription.sourceUrl,
+    paused: subscription.paused,
     kind: "blog",
-    rss: `feeds/${slug}.xml`,
+    rss: subscription.href,
     entries: [],
   };
   if (config.parserMode === "external") {
-    return { ...source, kind: "native", rss: config.rssExtraction.feedUrl };
+    return { ...source, kind: "native" };
   }
   if (config.parserMode === "github-releases") {
     const { owner, repo } = config.githubReleasesExtraction;
@@ -139,7 +143,7 @@ function sourcePath(slug: string): string {
 }
 
 function hasFeed(source: Source): boolean {
-  return source.kind === "native" || Boolean(source.xml);
+  return !source.paused && (source.kind === "native" || Boolean(source.xml));
 }
 
 function rssActions(source: Source, prefix: string): string {
@@ -202,7 +206,8 @@ function row(source: Source): string {
   const errors = source.snapshot?.consecutiveErrors ?? 0;
   const countLabel = { blog: "articles", release: "releases", changelog: "versions" };
   let meta = "Unavailable";
-  if (source.kind === "native") meta = "Publisher’s feed";
+  if (source.paused) meta = "Subscriptions paused";
+  else if (source.kind === "native") meta = "Publisher’s feed";
   else if (source.xml) meta = `${count} ${count === 1 ? countLabel[source.kind].slice(0, -1) : countLabel[source.kind]}`;
 
   const sourceTopics = topics.filter((topic) => Object.hasOwn(topic.feeds, source.slug));
@@ -345,12 +350,12 @@ function sourcePage(source: Source, canonical?: URL): string {
     : "RSS feed generated and hosted by AI RSS Feeds.";
   const checked = isoDate(source.snapshot?.lastSuccess);
   const delayed = (source.snapshot?.consecutiveErrors ?? 0) > 0;
-  const alternate = source.xml ? `<link rel="alternate" type="application/rss+xml" title="${escapeMarkup(source.title)}" href="${href}">` : "";
+  const alternate = available && source.xml ? `<link rel="alternate" type="application/rss+xml" title="${escapeMarkup(source.title)}" href="${href}">` : "";
   const entries = source.entries.map((entry) => `<li>
     <a href="${escapeMarkup(entry.link)}">${escapeMarkup(entry.title)}</a>
     ${renderDate(entry.date)}
   </li>`).join("\n");
-  const context = source.kind === "native"
+  const context = source.paused ? "" : source.kind === "native"
     ? "Open the RSS feed for the latest entries."
     : entries ? "" : "There are no entries available in this feed yet.";
 
@@ -362,10 +367,11 @@ function sourcePage(source: Source, canonical?: URL): string {
       <h1 id="source-title">${escapeMarkup(source.title)}</h1>
       ${description ? `<p class="source-description">${description}</p>` : ""}
       <div class="source-links">
-        <a class="button button-accent" href="${escapeMarkup(source.url)}">Visit source</a>
+        ${source.url ? `<a class="button button-accent" href="${escapeMarkup(source.url)}">Visit source</a>` : ""}
         ${rssActions(source, prefix)}
       </div>
       ${available ? `<p class="source-description">${provenance}</p>` : ""}
+      ${source.paused ? '<p class="warning">Subscriptions paused while this feed’s identity is checked.</p>' : ""}
       ${delayed ? `<p class="warning">Latest update failed.${source.xml ? " The last available entries are shown." : ""}</p>` : ""}
       ${checked ? `<p class="last-check">Last successful check ${renderDate(checked)}</p>` : ""}
     </section>
@@ -381,7 +387,7 @@ function opml(sources: Source[], base: string): string {
   const outlines = sources.filter(hasFeed).map((source) => {
     const title = escapeMarkup(source.title);
     const url = new URL(source.rss, base).href;
-    return `    <outline text="${title}" title="${title}" type="rss" xmlUrl="${escapeMarkup(url)}" htmlUrl="${escapeMarkup(source.url)}"/>`;
+    return `    <outline text="${title}" title="${title}" type="rss" xmlUrl="${escapeMarkup(url)}" htmlUrl="${escapeMarkup(source.url ?? url)}"/>`;
   });
   return `<?xml version="1.0" encoding="UTF-8"?>
 <opml version="2.0">

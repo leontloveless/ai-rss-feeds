@@ -8,6 +8,12 @@ fi
 
 git -c user.name='ai-rss-feeds[bot]' -c user.email='ai-rss-feeds[bot]@users.noreply.github.com' commit -m "$1"
 sha=$(git rev-parse HEAD)
+base=$(git rev-parse 'HEAD^')
+current=$(git ls-remote --exit-code origin refs/heads/main | cut -f1)
+if [[ "$base" != "$current" ]]; then
+  echo 'main changed after preparation. Rerun the feed update against the latest commit.' >&2
+  exit 1
+fi
 candidate="refs/heads/feed-publish/${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
 git push origin "${sha}:${candidate}"
 cleanup() {

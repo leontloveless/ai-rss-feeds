@@ -4,138 +4,52 @@ on:
   workflow_dispatch:
     inputs:
       feed_name:
-        description: "Feed name (e.g. openai-blog)"
+        description: Feed to examine and propose extraction changes for
         required: true
+        type: string
 
 permissions:
-  contents: write
-  issues: write
+  contents: read
   models: read
-  statuses: write
 
 jobs:
-  heal:
+  propose:
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
       - uses: oven-sh/setup-bun@v2
         with:
           bun-version: 1.3.14
       - run: bun install --frozen-lockfile
       - id: heal
-        continue-on-error: true
-        run: bun run src/heal-feed.ts "$FEED_NAME"
+        name: Verify existing feed and prepare a repair proposal
+        shell: bash
         env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          # Optional repository configuration; empty values use GitHub Models.
+          GITHUB_TOKEN: ${{ github.token }}
           AI_API_KEY: ${{ secrets.AI_API_KEY }}
           AI_BASE_URL: ${{ vars.AI_BASE_URL }}
           AI_MODEL: ${{ vars.AI_MODEL }}
           FEED_NAME: ${{ inputs.feed_name }}
-      - name: Verify and publish repaired feed
-        id: publish
-        if: steps.heal.outcome == 'success'
-        env:
-          FEED_NAME: ${{ inputs.feed_name }}
-          GITHUB_TOKEN: ${{ github.token }}
-          GH_TOKEN: ${{ github.token }}
         run: |
-          if git diff --quiet -- configs/; then
-            exit 0
-          fi
-          bun run update:one "$FEED_NAME"
-          bun run readme
-          git add configs/ feeds/ cache/ README.md
-          bash .github/scripts/publish-feed-update.sh "fix: heal feed $FEED_NAME"
-
-      - name: Report result on original issue
-        if: always()
-        uses: actions/github-script@v8
-        env:
-          FEED_NAME: ${{ inputs.feed_name }}
-          HEAL_OUTCOME: ${{ steps.heal.outcome }}
-          PUBLISH_OUTCOME: ${{ steps.publish.outcome }}
-          PUBLISHED: ${{ steps.publish.outputs.published }}
+          set -euo pipefail
+          result=0
+          bun run heal "$FEED_NAME" --proposal-file "$RUNNER_TEMP/feed-proposal.json" || result=$?
+          case "$result" in
+            0) echo 'proposal=false' >> "$GITHUB_OUTPUT" ;;
+            2)
+              test -s "$RUNNER_TEMP/feed-proposal.json"
+              echo 'proposal=true' >> "$GITHUB_OUTPUT"
+              echo 'Extraction proposal is available for review in the feed-proposal artifact.' >> "$GITHUB_STEP_SUMMARY"
+              ;;
+            *) exit "$result" ;;
+          esac
+      - uses: actions/upload-artifact@v4
+        if: steps.heal.outputs.proposal == 'true'
         with:
-          script: |
-            const fs = require('fs');
-            const feedName = process.env.FEED_NAME;
-            const healed = process.env.HEAL_OUTCOME === 'success' && process.env.PUBLISH_OUTCOME === 'success';
-            const changed = process.env.PUBLISHED === 'true';
-
-            if (healed && !changed) {
-              // Feed turned out to be healthy (heal-feed exited early) — nothing to report.
-              console.log('Feed healthy, no heal applied — skipping issue comment.');
-              return;
-            }
-
-            let configUrl = '';
-            try {
-              const config = JSON.parse(fs.readFileSync(`configs/${feedName}.json`, 'utf8'));
-              configUrl = config.url || '';
-            } catch (e) {
-              console.log(`Could not read configs/${feedName}.json: ${e.message}`);
-            }
-
-            // Find the original new-feed issue (match source URL in body, then feed name in title)
-            const repoQ = `repo:${context.repo.owner}/${context.repo.repo} is:issue label:new-feed`;
-            let issue = null;
-            for (const q of [
-              configUrl ? `${repoQ} "${configUrl}" in:body` : null,
-              `${repoQ} "${feedName}" in:title`,
-            ].filter(Boolean)) {
-              try {
-                const res = await github.rest.search.issuesAndPullRequests({
-                  q, sort: 'created', order: 'desc', per_page: 1,
-                });
-                if (res.data.items.length > 0) { issue = res.data.items[0]; break; }
-              } catch (e) {
-                console.log(`Issue search failed for "${q}": ${e.message}`);
-              }
-            }
-
-            if (!issue) {
-              console.log('No matching new-feed issue found — nothing to report.');
-              return;
-            }
-
-            const feedUrl = `https://raw.githubusercontent.com/${context.repo.owner}/${context.repo.repo}/main/feeds/${feedName}.xml`;
-            if (healed) {
-              await github.rest.issues.createComment({
-                owner: context.repo.owner,
-                repo: context.repo.repo,
-                issue_number: issue.number,
-                body: `🩹 Feed \`${feedName}\` stopped working and was automatically healed.\n\n📖 Subscribe: \`${feedUrl}\``,
-              });
-            } else {
-              const alreadyReported = issue.state === 'open' && issue.labels.some(
-                label => (typeof label === 'string' ? label : label.name) === 'feed-failed'
-              );
-              if (alreadyReported) {
-                console.log('Failure already reported on the open issue; skipping duplicate notification.');
-                return;
-              }
-              await github.rest.issues.createComment({
-                owner: context.repo.owner,
-                repo: context.repo.repo,
-                issue_number: issue.number,
-                body: `❌ Feed \`${feedName}\` is broken and automatic healing failed — needs manual attention. Reopening this issue.`,
-              });
-              await github.rest.issues.update({
-                owner: context.repo.owner,
-                repo: context.repo.repo,
-                issue_number: issue.number,
-                state: 'open',
-              });
-              await github.rest.issues.addLabels({
-                owner: context.repo.owner,
-                repo: context.repo.repo,
-                issue_number: issue.number,
-                labels: ['feed-failed'],
-              });
-            }
-
-      - name: Fail run if heal failed
-        if: steps.heal.outcome == 'failure'
-        run: exit 1
+          name: feed-proposal
+          path: ${{ runner.temp }}/feed-proposal.json
+          if-no-files-found: error
