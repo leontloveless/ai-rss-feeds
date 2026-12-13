@@ -1,0 +1,397 @@
+import { copyFileSync, cpSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { dirname, join } from "node:path";
+import RSSParser from "rss-parser";
+import { readFeedConfig } from "./feed-config.js";
+import { loadSnapshot } from "./snapshot.js";
+import type { FeedConfig, Snapshot } from "./types.js";
+
+const root = join(import.meta.dir, "..");
+const assets = join(root, "site");
+const output = join(root, "dist", "site");
+const repository = "https://github.com/leontloveless/ai-rss-feeds";
+const requestUrl = `${repository}/issues/new?template=new_feed.yml`;
+const rawFeeds = "https://raw.githubusercontent.com/leontloveless/ai-rss-feeds/main/";
+const parser = new RSSParser();
+const kinds = {
+  blog: "Blogs",
+  release: "Releases",
+  changelog: "Changelogs",
+  native: "Native RSS",
+};
+const topics = [
+  {
+    id: "ai-research",
+    title: "AI research",
+    feeds: {
+      anthropic: "Anthropic News",
+      "deepmind-blog": "Google DeepMind Blog",
+      "openai-com": "OpenAI News",
+    },
+  },
+  {
+    id: "coding-tools",
+    title: "Coding tools",
+    feeds: {
+      "cursor-blog": "Cursor Blog",
+      "claude-code-releases": "Claude Code",
+      windsurf: "Windsurf Blog",
+    },
+  },
+  {
+    id: "open-source",
+    title: "Open source",
+    feeds: {
+      "kubernetes-releases": "Kubernetes",
+      "prometheus-releases": "Prometheus",
+      "thanos-releases": "Thanos",
+    },
+  },
+];
+
+interface Entry {
+  title: string;
+  link: string;
+  date?: string;
+  excerpt?: string;
+}
+
+interface Source {
+  slug: string;
+  title: string;
+  label: string;
+  description: string;
+  url: string;
+  kind: keyof typeof kinds;
+  rss: string;
+  xml?: string;
+  entries: Entry[];
+  snapshot?: Snapshot | null;
+}
+
+function escapeMarkup(value: string): string {
+  return value.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;")
+    .replaceAll('"', "&quot;").replaceAll("'", "&#39;");
+}
+
+function httpUrl(value: string | undefined): string | undefined {
+  const url = URL.parse(value ?? "");
+  if (url?.protocol === "https:" || url?.protocol === "http:") return url.href;
+}
+
+function isoDate(value: string | undefined): string | undefined {
+  const time = Date.parse(value ?? "");
+  if (Number.isFinite(time)) return new Date(time).toISOString();
+}
+
+function renderDate(date: string | undefined, showYear = true): string {
+  if (!date) return "";
+  const label = new Intl.DateTimeFormat("en", {
+    month: "short", day: "numeric", year: showYear ? "numeric" : undefined, timeZone: "UTC",
+  }).format(new Date(date));
+  return `<time datetime="${date}">${label}</time>`;
+}
+
+async function loadSource(config: FeedConfig): Promise<Source> {
+  const { name: slug, url, feed } = config;
+  const source: Source = {
+    slug,
+    title: feed.title,
+    label: feed.title,
+    description: feed.description,
+    url,
+    kind: "blog",
+    rss: `feeds/${slug}.xml`,
+    entries: [],
+  };
+  if (config.parserMode === "external") {
+    return { ...source, kind: "native", rss: config.rssExtraction.feedUrl };
+  }
+  if (config.parserMode === "github-releases") {
+    const { owner, repo } = config.githubReleasesExtraction;
+    source.kind = "release";
+    source.title = `${owner}/${repo}`;
+    source.label = feed.title.replace(/\s+releases$/i, "").replaceAll("-", " ") || repo;
+  }
+  if (config.parserMode === "changelog") source.kind = "changelog";
+
+  source.snapshot = loadSnapshot(slug);
+  const xmlPath = join(root, source.rss);
+  if (existsSync(xmlPath)) {
+    source.xml = readFileSync(xmlPath, "utf8");
+    const parsed = await parser.parseString(source.xml);
+    for (const item of parsed.items) {
+      const link = httpUrl(item.link);
+      const title = item.title?.trim();
+      const excerpt = item.contentSnippet?.replace(/^what['’]s changed\r?\n/i, "").replace(/\s+/g, " ").trim();
+      if (link && title) source.entries.push({ title, link, date: isoDate(item.isoDate ?? item.pubDate), excerpt });
+    }
+  }
+  return source;
+}
+
+function rssLink(source: Source, prefix: string): string {
+  return source.kind === "native" ? source.rss : prefix + source.rss;
+}
+
+function rssActions(source: Source, prefix: string): string {
+  if (source.kind !== "native" && !source.xml) return "";
+  const href = escapeMarkup(rssLink(source, prefix));
+  const title = escapeMarkup(source.title);
+  return `<span class="rss-actions">
+    <a class="rss-link" href="${href}" aria-label="Open RSS for ${title}">RSS</a>
+    <button class="copy-button" type="button" data-copy="${href}" aria-label="Copy RSS for ${title}" hidden>Copy</button>
+  </span>`;
+}
+
+function page(title: string, description: string, prefix: string, main: string, alternate = ""): string {
+  return `<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="${escapeMarkup(description)}">
+  <meta name="theme-color" content="#f4ede2">
+  <title>${escapeMarkup(title)}</title>
+  <link rel="stylesheet" href="${prefix}site.css">
+  ${alternate}
+  <script src="${prefix}site.js" defer></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+  <header class="shell masthead">
+    <nav aria-label="Main navigation">
+      <a href="${prefix || "./"}#directory">All feeds</a>
+      <a href="${requestUrl}">Request a feed</a>
+    </nav>
+    <div class="nameplate">
+      <a class="brand" href="${prefix || "./"}">AI RSS Feeds</a>
+      <p>Tech blogs, AI research, and software releases</p>
+    </div>
+  </header>
+  ${main}
+  <footer class="shell footer">
+    <span>AI RSS Feeds</span>
+    <a href="${repository}">GitHub</a>
+  </footer>
+  <div class="toast" id="copy-status" role="status" aria-live="polite"></div>
+</body>
+</html>\n`;
+}
+
+function row(source: Source): string {
+  const folder = `sources/${source.slug}/`;
+  const count = source.entries.length;
+  const errors = source.snapshot?.consecutiveErrors ?? 0;
+  const countLabel = { blog: "articles", release: "releases", changelog: "versions" };
+  let meta = "Unavailable";
+  if (source.kind === "native") meta = "Publisher’s feed";
+  else if (source.xml) meta = `${count} ${count === 1 ? countLabel[source.kind].slice(0, -1) : countLabel[source.kind]}`;
+
+  const sourceTopics = topics.filter((topic) => Object.hasOwn(topic.feeds, source.slug));
+  const search = [source.title, source.slug, source.description, source.url, ...sourceTopics.map(({ title }) => title)]
+    .join(" ").toLowerCase();
+  const topicIds = sourceTopics.map(({ id }) => id).join(" ");
+  return `<li class="feed-row" data-kind="${source.kind}" data-topics="${topicIds}" data-search="${escapeMarkup(search)}">
+    <div class="feed-info">
+      <a class="feed-title" href="${folder}">${escapeMarkup(source.title)}</a>
+      <p>${kinds[source.kind]} <span aria-hidden="true">·</span> ${meta}${errors > 0 ? ' <span class="warning">· Update delayed</span>' : ""}</p>
+    </div>
+    ${rssActions(source, "")}
+  </li>`;
+}
+
+function recentReleases(sources: Source[]): string {
+  const latest = sources.filter((source) => source.kind === "release")
+    .flatMap((source) => source.entries.filter((entry) => entry.date).map((entry) => ({ entry, source })))
+    .sort((a, b) => (b.entry.date ?? "").localeCompare(a.entry.date ?? ""));
+  const seenLinks = new Set<string>();
+  const seenSources = new Set<string>();
+  const selected: typeof latest = [];
+  for (const release of latest) {
+    const { entry, source } = release;
+    if (seenLinks.has(entry.link) || seenSources.has(source.slug)) continue;
+    seenLinks.add(entry.link);
+    seenSources.add(source.slug);
+    selected.push(release);
+    if (selected.length === 3) break;
+  }
+  selected.sort((a, b) => (b.entry.date ?? "").slice(0, 10).localeCompare((a.entry.date ?? "").slice(0, 10))
+    || a.source.label.localeCompare(b.source.label, "en"));
+  return selected.map(({ entry, source }) => {
+    const startsWithProject = entry.title.toLowerCase().startsWith(`${source.label.toLowerCase()} `);
+    const title = startsWithProject ? entry.title.slice(source.label.length).trim() : entry.title;
+    const project = startsWithProject || /^v?\d/.test(title)
+      ? `<span class="activity-project">${escapeMarkup(source.label)}</span> `
+      : "";
+    const excerpt = entry.excerpt ?? "";
+    const preview = excerpt.length > 116 ? `${excerpt.slice(0, 117).replace(/\s+\S*$/, "")}…` : excerpt;
+    return `<li>
+      <h3><a href="${escapeMarkup(entry.link)}">${project}${escapeMarkup(title)}</a></h3>
+      ${renderDate(entry.date, false)}
+      ${preview ? `<p>${escapeMarkup(preview)}</p>` : ""}
+    </li>`;
+  }).join("\n");
+}
+
+function topicSections(sources: Source[]): string {
+  const available = new Set(sources.map(({ slug }) => slug));
+  return topics.map(({ id, title, feeds }) => {
+    const links = Object.entries(feeds)
+      .filter(([slug]) => available.has(slug))
+      .slice(0, 2)
+      .map(([slug, label]) => `<li><a href="sources/${slug}/">${escapeMarkup(label)}</a></li>`)
+      .join("\n");
+    if (!links) return "";
+    const label = escapeMarkup(title);
+    return `<section class="topic" data-topic="${id}" aria-labelledby="topic-${id}">
+      <h3 id="topic-${id}"><a href="?topic=${id}#directory">${label}</a></h3>
+      <ul>${links}</ul>
+    </section>`;
+  }).join("\n");
+}
+
+function home(sources: Source[]): string {
+  const counts = Object.entries(kinds).map(([kind, label]) => ({
+    kind,
+    label,
+    count: sources.filter((source) => source.kind === kind).length,
+  }));
+  const filters = [{ kind: "all", label: "All feeds", count: sources.length }, ...counts]
+    .filter(({ count }) => count)
+    .map(({ kind, label, count }) => `<button class="filter" type="button" data-filter="${kind}" aria-pressed="${kind === "all"}">${label} <span aria-hidden="true">${count}</span></button>`)
+    .join("\n");
+  const releases = recentReleases(sources);
+  const sections = topicSections(sources);
+
+  return page("AI RSS Feeds — Find voices worth following", "Discover RSS feeds for tech blogs and software releases.", "", `
+  <main class="shell" id="main">
+    <div class="front-page">
+      <section class="hero" aria-labelledby="hero-title">
+        <img class="hero-art" src="assets/editorial-pages.webp" alt="" width="1440" height="623" fetchpriority="high">
+        <h1 id="hero-title">Find voices worth following.</h1>
+        <p>Discover sources and bring them into your RSS reader.</p>
+        <a class="button button-accent" href="./#directory">Explore all ${sources.length} feeds</a>
+      </section>
+      ${sections.trim() ? `<section class="topics" aria-labelledby="topics-title">
+        <h2 id="topics-title">Browse by topic</h2>
+        ${sections}
+      </section>` : ""}
+      ${releases ? `<aside class="activity" aria-labelledby="activity-title">
+        <h2 id="activity-title">Recent updates</h2>
+        <ul>${releases}</ul>
+      </aside>` : ""}
+    </div>
+    <section class="directory" id="directory" aria-labelledby="directory-title">
+      <div class="directory-tools">
+        <form id="feed-search" class="search-box" role="search" hidden>
+          <label for="search" class="visually-hidden">Search feeds</label>
+          <input id="search" type="search" placeholder="Search feeds" autocomplete="off" aria-controls="feed-list">
+        </form>
+        <a class="button button-outline" href="feeds.opml" download>Download OPML</a>
+      </div>
+      <div class="section-heading">
+        <h2 id="directory-title" tabindex="-1">Feed directory</h2>
+        <div class="results-meta">
+          <a id="clear-topic" href="./#directory" hidden>All topics</a>
+          <p id="results" role="status">${sources.length} feeds</p>
+        </div>
+      </div>
+      <div class="directory-controls" hidden>
+        <div class="filter-list" role="group" aria-label="Filter by source type">${filters}</div>
+      </div>
+      <ul class="feed-list" id="feed-list">${sources.map(row).join("\n")}</ul>
+      <div class="empty-state" id="no-results" hidden>
+        <p>No feeds match your search.</p>
+        <button class="copy-button" id="reset" type="button">Clear filters</button>
+      </div>
+    </section>
+  </main>`);
+}
+
+function sourcePage(source: Source): string {
+  const prefix = "../../";
+  const href = escapeMarkup(rssLink(source, prefix));
+  const description = escapeMarkup(source.description);
+  const checked = isoDate(source.snapshot?.lastSuccess);
+  const delayed = (source.snapshot?.consecutiveErrors ?? 0) > 0;
+  const alternate = source.xml ? `<link rel="alternate" type="application/rss+xml" title="${escapeMarkup(source.title)}" href="${href}">` : "";
+  const entries = source.entries.map((entry) => `<li>
+    <a href="${escapeMarkup(entry.link)}">${escapeMarkup(entry.title)}</a>
+    ${renderDate(entry.date)}
+  </li>`).join("\n");
+  const context = source.kind === "native"
+    ? "Open the publisher’s feed for the latest entries."
+    : entries ? "" : "There are no entries available in this feed yet.";
+
+  return page(`${source.title} — AI RSS Feeds`, source.description, prefix, `
+  <main class="shell source-page" id="main">
+    <a class="back-link" href="${prefix}#directory">Feed directory</a>
+    <section class="source-header" aria-labelledby="source-title">
+      <p class="source-kind">${kinds[source.kind]}</p>
+      <h1 id="source-title">${escapeMarkup(source.title)}</h1>
+      ${description ? `<p class="source-description">${description}</p>` : ""}
+      <div class="source-links">
+        <a class="button button-accent" href="${escapeMarkup(source.url)}">Visit source</a>
+        ${rssActions(source, prefix)}
+      </div>
+      ${delayed ? `<p class="warning">Latest update failed.${source.xml ? " The last available entries are shown." : ""}</p>` : ""}
+      ${checked ? `<p class="last-check">Last successful check ${renderDate(checked)}</p>` : ""}
+    </section>
+    <section class="entries" aria-labelledby="entries-title">
+      <h2 id="entries-title">Recent entries</h2>
+      ${context ? `<p>${context}</p>` : ""}
+      ${entries ? `<ul>${entries}</ul>` : ""}
+    </section>
+  </main>`, alternate);
+}
+
+function opml(sources: Source[], base: string): string {
+  const outlines = sources.filter((source) => source.kind === "native" || source.xml).map((source) => {
+    const title = escapeMarkup(source.title);
+    const url = new URL(source.rss, base).href;
+    return `    <outline text="${title}" title="${title}" type="rss" xmlUrl="${escapeMarkup(url)}" htmlUrl="${escapeMarkup(source.url)}"/>`;
+  });
+  return `<?xml version="1.0" encoding="UTF-8"?>
+<opml version="2.0">
+  <head><title>AI RSS Feeds</title></head>
+  <body>
+${outlines.join("\n")}
+  </body>
+</opml>\n`;
+}
+
+function write(relative: string, content: string): void {
+  const path = join(output, relative);
+  mkdirSync(dirname(path), { recursive: true });
+  writeFileSync(path, content);
+}
+
+async function build(): Promise<void> {
+  const siteUrl = process.env.SITE_URL?.trim();
+  const base = siteUrl ? URL.parse(siteUrl) : undefined;
+  if (siteUrl && (!base || !httpUrl(siteUrl) || base.search || base.hash || base.username || base.password)) {
+    throw new Error("SITE_URL must be an HTTP(S) site root, with an optional path");
+  }
+  if (base && !base.pathname.endsWith("/")) base.pathname += "/";
+
+  const configsDir = join(root, "configs");
+  const files = readdirSync(configsDir).filter((file) => file.endsWith(".json"));
+  if (!files.length) throw new Error("No feed configs found");
+  const sources = await Promise.all(files.map((file) => loadSource(readFeedConfig(join(configsDir, file)))));
+  sources.sort((a, b) => a.title.localeCompare(b.title, "en"));
+
+  rmSync(output, { force: true, recursive: true });
+  write("index.html", home(sources));
+  write("feeds.opml", opml(sources, base?.href ?? rawFeeds));
+  for (const source of sources) {
+    write(`sources/${source.slug}/index.html`, sourcePage(source));
+    if (source.xml) write(source.rss, source.xml);
+  }
+  for (const file of ["site.css", "site.js"]) copyFileSync(join(assets, file), join(output, file));
+  cpSync(join(assets, "assets"), join(output, "assets"), { recursive: true });
+  const hosted = sources.filter((source) => source.xml).length;
+  const native = sources.filter((source) => source.kind === "native").length;
+  console.log(`Built ${sources.length} source pages, ${hosted} RSS files, and ${hosted + native} OPML subscriptions in dist/site`);
+}
+
+if (import.meta.main) await build();
