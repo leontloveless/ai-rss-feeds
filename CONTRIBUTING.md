@@ -2,28 +2,25 @@
 
 ## Requesting a New Feed
 
-Open a [new feed issue](https://github.com/leontloveless/ai-rss-feeds/issues/new?template=new_feed.yml) with the URL and we'll handle the rest.
+Search the [feed directory](https://rss.funsites.app/#directory) first. If the source is missing, open a [feed request](https://github.com/leontloveless/ai-rss-feeds/issues/new?template=new_feed.yml) with its URL.
 
 ### What We Accept
 
-- ✅ Well-known tech blogs, AI companies, developer tools
-- ✅ GitHub repos with active releases
-- ✅ Content that has genuine RSS subscription value
-- ✅ Sites that don't already have RSS feeds
+- Public websites with useful recurring updates, including news, independent writing, and technical blogs.
+- Publisher-provided RSS or Atom feeds. The directory links to the original feed.
+- GitHub repositories with active releases.
+- Public pages with no feed when entries can be extracted from HTML or embedded structured data.
 
 ### What We Don't Accept
 
-- ❌ Sites that already have RSS (we'll point you to the existing feed)
-- ❌ Sites that intentionally disabled RSS — we respect the site owner's choice
-- ❌ Personal blogs with no audience or obscure promotional sites
-- ❌ SPA-only sites (Vue/React client-rendered without SSR) — technically unsupported
-- ❌ Gambling, adult, or spam content
-- ❌ Submissions primarily for SEO backlinks
+- Sources that have deliberately disabled syndication.
+- Sources that expose entries only by running client-side JavaScript.
+- Spam, gambling or adult content, and submissions primarily for backlinks.
 
 ### Technical Limitations
 
 - **Static responses only** — Cheerio reads the HTML returned by the source. Pages can also expose structured data in the response. The updater does not run client-side JavaScript.
-- **GitHub Models token limit** — very large pages may need manual config tuning.
+- **Parser review** — pages with no discoverable feed can be assessed with an opt-in agentic workflow. Complex layouts may need manual config tuning.
 
 ## Contributing Code
 

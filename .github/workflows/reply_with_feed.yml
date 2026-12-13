@@ -1,7 +1,7 @@
 name: Reply with published feed
 
 on:
-  pull_request_target:
+  pull_request:
     branches: [main]
     types: [closed]
 
@@ -46,11 +46,11 @@ jobs:
             core.setOutput('issue', branch[1]);
             core.setOutput('url', `https://raw.githubusercontent.com/${context.repo.owner}/${context.repo.repo}/main/${path}`);
 
-      # Use the revision that supplied this workflow, never the PR head.
+      # Run the verifier from the commit merged into main.
       - uses: actions/checkout@v6
         if: steps.feed.outputs.url != ''
         with:
-          ref: ${{ github.workflow_sha }}
+          ref: ${{ github.event.pull_request.merge_commit_sha }}
           persist-credentials: false
 
       - uses: oven-sh/setup-bun@v2
