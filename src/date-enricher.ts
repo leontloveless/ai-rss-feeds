@@ -69,47 +69,16 @@ async function processBatch<T, R>(
   return results;
 }
 
-/**
- * Enrich articles that don't have dates by fetching their detail pages.
- * Returns the enriched articles (limited to MAX_ARTICLES).
- */
-export async function enrichDates(articles: Article[]): Promise<Article[]> {
-  // Check if articles already have dates
-  const withDates = articles.filter((a) => a.date != null);
-  if (withDates.length > articles.length * 0.5) {
-    // More than half have dates, no enrichment needed
-    return articles;
-  }
-
-  // Take only the first MAX_ARTICLES (they're typically newest-first on the page)
-  const toEnrich = articles.slice(0, MAX_ARTICLES);
-
-  console.log(
-    `  📅 Enriching dates for ${toEnrich.length} articles from detail pages...`
-  );
-
-  const dates = await processBatch(
-    toEnrich,
-    CONCURRENCY,
-    fetchArticleDate
-  );
-
-  let enriched = 0;
-  for (let i = 0; i < toEnrich.length; i++) {
-    if (dates[i]) {
-      toEnrich[i].date = dates[i];
-      enriched++;
-    }
-  }
-
-  console.log(`  📅 Got dates for ${enriched}/${toEnrich.length} articles`);
-
-  // Return enriched articles only (drop the rest that have no dates)
-  // This ensures feed quality: only articles with real dates
-  if (enriched > 0) {
-    return toEnrich.filter((a) => a.date != null);
-  }
-
-  // If no dates found at all, return original limited set
-  return toEnrich;
+export async function enrichDates(
+  articles: Article[],
+  loadDate = fetchArticleDate,
+): Promise<Article[]> {
+  if (articles.filter(article => article.date).length >= articles.length / 2) return articles;
+  const undated = articles.filter(article => !article.date).slice(0, MAX_ARTICLES);
+  const dates = await processBatch(undated, CONCURRENCY, loadDate);
+  const byLink = new Map(undated.map(({ link }, index) => [link, dates[index]]));
+  return articles.map(article => {
+    const date = byLink.get(article.link);
+    return date ? { ...article, date } : article;
+  });
 }

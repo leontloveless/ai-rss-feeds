@@ -142,7 +142,10 @@ function parseDate(raw: string, format?: string): Date | undefined {
   // Try explicit format first
   if (format) {
     const parsed = parseWithDateFns(trimmed, format);
-    if (parsed) return parsed;
+    if (parsed) {
+      const formatTokens = format.replace(/'(?:[^']|'')*'/g, "");
+      return /[aAbBhHKkmspStTxXzO]/.test(formatTokens) ? parsed : asUtcDateOnly(parsed);
+    }
   }
 
   // Try native Date parsing

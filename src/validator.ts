@@ -116,14 +116,14 @@ function validateDates(articles: Article[]): ValidationResult {
 /**
  * Layer 4: Link reachability (spot-check first 3)
  */
-async function validateLinks(articles: Article[]): Promise<ValidationResult> {
+async function validateLinks(articles: Article[], checkLink: typeof isReachable): Promise<ValidationResult> {
   const errors: string[] = [];
   const warnings: string[] = [];
   const toCheck = articles.slice(0, 3);
   let failures = 0;
 
   for (const a of toCheck) {
-    const ok = await isReachable(a.link);
+    const ok = await checkLink(a.link);
     if (!ok) {
       failures++;
       warnings.push(`Unreachable: ${a.link}`);
@@ -141,7 +141,7 @@ async function validateLinks(articles: Article[]): Promise<ValidationResult> {
 /**
  * Layer 5: XML validation — parse the generated RSS with rss-parser
  */
-async function validateXML(xml: string): Promise<ValidationResult> {
+async function validateXML(xml: string, articles: Article[]): Promise<ValidationResult> {
   const errors: string[] = [];
   const warnings: string[] = [];
 
@@ -149,8 +149,15 @@ async function validateXML(xml: string): Promise<ValidationResult> {
     const parser = new RSSParser();
     const result = await parser.parseString(xml);
 
-    if (!result.items || result.items.length === 0) {
-      errors.push("RSS XML has no items");
+    if (result.items.length !== articles.length) {
+      errors.push("RSS XML does not contain all selected items");
+    }
+    const guids = new Set<string>();
+    for (const [index, item] of result.items.entries()) {
+      if (!item.guid || guids.has(item.guid) || item.link !== articles[index]?.link || !item.pubDate) {
+        errors.push(`RSS XML item ${index + 1} has a duplicate or missing GUID, wrong link, or missing date`);
+      }
+      if (item.guid) guids.add(item.guid);
     }
     if (!result.title) {
       warnings.push("RSS XML missing feed title");
@@ -174,6 +181,10 @@ function validateRegression(
 
   if (!snapshot) {
     return { valid: true, errors, warnings: ["No snapshot for regression check"] };
+  }
+
+  if (snapshot.countVersion !== 2) {
+    return { valid: true, errors, warnings: ["Legacy snapshot count is not comparable to the extracted list"] };
   }
 
   // Article count variance
@@ -216,24 +227,17 @@ function merge(...results: ValidationResult[]): ValidationResult {
   };
 }
 
-/**
- * Run all 6 validation layers.
- */
-export async function validate(
+export async function validatePublication(
   articles: Article[],
+  published: Article[],
   xml: string,
-  snapshot: Snapshot | null
+  snapshot: Snapshot | null,
+  checkLink = isReachable,
 ): Promise<ValidationResult> {
-  const structural = validateStructure(articles);
-  if (!structural.valid) return structural; // bail early
-
-  const unique = validateUnique(articles);
-  const dates = validateDates(articles);
-  const links = await validateLinks(articles);
-  const xmlResult = await validateXML(xml);
-  const regression = validateRegression(articles, snapshot);
-
-  return merge(structural, unique, dates, links, xmlResult, regression);
+  const xmlResult = await validateXML(xml, published);
+  if (!xmlResult.valid) return xmlResult;
+  const links = await validateLinks(published, checkLink);
+  return merge(xmlResult, links, validateRegression(articles, snapshot));
 }
 
 /**

@@ -1,117 +1,78 @@
 #!/usr/bin/env bun
-/**
- * Self-healing: re-generate a feed's config when the parser is broken.
- *
- * Usage:
- *   GITHUB_TOKEN=xxx bun run src/heal-feed.ts ollama
- */
 
-import { existsSync, writeFileSync } from "fs";
-import { join } from "path";
-import type { FeedConfig } from "./types.js";
-import { fetchGitHubAPI, fetchHTML } from "./fetcher.js";
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+import { parseArgs } from "node:util";
+import { parseFeedConfig, readFeedConfig } from "./feed-config.js";
 import { generateConfig } from "./llm.js";
-import { parseArticles } from "./parser.js";
-import { validateQuick } from "./validator.js";
-import { readFeedConfig } from "./feed-config.js";
+import { loadFeedSource, prepareFeed } from "./prepare-feed.js";
+import { loadSnapshot } from "./snapshot.js";
+import type { FeedConfig } from "./types.js";
 
-const CONFIGS_DIR = join(import.meta.dir, "..", "configs");
-
-async function fetchConfigSource(config: FeedConfig): Promise<string> {
-  if (config.parserMode === "github-releases") {
-    const ext = config.githubReleasesExtraction;
-    console.log(`⬇️  Fetching GitHub Releases API (${ext.owner}/${ext.repo})...`);
-    return await fetchGitHubAPI(ext.owner, ext.repo, ext.limit);
+export function applyExtractionProposal(original: FeedConfig, proposed: FeedConfig): FeedConfig {
+  const metadata = {
+    name: original.name,
+    url: original.url,
+    feed: original.feed,
+    createdAt: original.createdAt,
+    lastHealed: original.lastHealed,
+  };
+  switch (proposed.parserMode) {
+    case "changelog":
+      return { ...metadata, parserMode: "changelog", changelogExtraction: proposed.changelogExtraction };
+    case "json":
+      return { ...metadata, parserMode: "json", jsonExtraction: proposed.jsonExtraction };
+    case "css":
+    case undefined:
+      return { ...metadata, parserMode: proposed.parserMode, selectors: proposed.selectors, dateFormat: proposed.dateFormat };
+    default:
+      throw new Error("A repair proposal must contain an HTML, JSON, or changelog extraction rule");
   }
-
-  if (config.parserMode === "rss") {
-    console.log(`⬇️  Fetching upstream RSS (${config.rssExtraction.feedUrl})...`);
-    return await fetchHTML(config.rssExtraction.feedUrl);
-  }
-
-  console.log("⬇️  Fetching HTML...");
-  return await fetchHTML(config.url);
-}
-
-function canRegenerateWithLLM(config: FeedConfig): boolean {
-  return !config.parserMode || ["css", "json", "changelog"].includes(config.parserMode);
 }
 
 async function main() {
-  const feedName = process.argv[2];
-  if (!feedName) {
-    console.error("Usage: bun run src/heal-feed.ts <feed-name>");
-    process.exit(1);
+  const { values, positionals } = parseArgs({
+    allowPositionals: true,
+    options: { "proposal-file": { type: "string" } },
+  });
+  const [name] = positionals;
+  if (positionals.length !== 1 || !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(name ?? "")) {
+    throw new Error("Usage: bun run heal <feed-name> [--proposal-file <path>]");
   }
-
-  const configPath = join(CONFIGS_DIR, `${feedName}.json`);
-  if (!existsSync(configPath)) {
-    console.error(`❌ Config not found: ${configPath}`);
-    process.exit(1);
-  }
-
-  const oldConfig = readFeedConfig(configPath);
-  console.log(`\n🔧 Healing feed: ${feedName} (${oldConfig.url})\n`);
-
-  if (oldConfig.parserMode === "external") {
-    console.log("✅ External native RSS config; no generated feed to heal.");
+  const root = join(import.meta.dir, "..");
+  const config = readFeedConfig(join(root, "configs", `${name}.json`));
+  if (config.parserMode === "external") {
+    console.log("External native RSS config; no generated feed to repair.");
     return;
   }
 
-  // 1. Fetch the current source for this parser mode.
-  const source = await fetchConfigSource(oldConfig);
-
-  // 2. Try current config first
-  const currentArticles = await parseArticles(source, oldConfig);
-  const currentValidation = validateQuick(currentArticles);
-
-  if (currentValidation.valid && currentArticles.length > 0) {
-    console.log(
-      `✅ Current config still works! (${currentArticles.length} articles)`
-    );
-    console.log("   No healing needed.");
+  const source = await loadFeedSource(config);
+  const baseline = loadSnapshot(name);
+  const xmlPath = join(root, "feeds", `${name}.xml`);
+  const publishedXml = existsSync(xmlPath) ? readFileSync(xmlPath, "utf8") : undefined;
+  const current = await prepareFeed(config, { source, baseline, publishedXml });
+  if ("xml" in current) {
+    console.log(`${name}: current rules passed (${current.publishedCount} items)`);
     return;
   }
+  if (config.parserMode === "rss" || config.parserMode === "github-releases" || current.stage !== "extract") throw new Error(current.reason);
 
-  console.log(
-    `⚠️  Current config broken: ${currentArticles.length} articles, ${currentValidation.errors.length} errors`
-  );
+  const proposal = parseFeedConfig(applyExtractionProposal(config, await generateConfig(config.url, source, current.reason)),
+    "repair proposal");
+  const verified = await prepareFeed(proposal, { source, baseline, publishedXml });
+  if (!("xml" in verified)) throw new Error(`Repair proposal failed: ${verified.reason}`);
 
-  if (!canRegenerateWithLLM(oldConfig)) {
-    console.error(`❌ Parser mode "${oldConfig.parserMode}" cannot be healed by regenerating CSS selectors.`);
-    process.exit(1);
-  }
-
-  // 3. Generate new config via LLM
-  console.log("🤖 Generating new config via LLM...");
-  const newConfig = await generateConfig(oldConfig.url, source);
-
-  // Preserve original metadata
-  newConfig.name = oldConfig.name;
-  newConfig.createdAt = oldConfig.createdAt;
-  newConfig.lastHealed = new Date().toISOString();
-
-  // 4. Validate new config
-  const newArticles = await parseArticles(source, newConfig);
-  const newValidation = validateQuick(newArticles);
-
-  if (!newValidation.valid || newArticles.length === 0) {
-    console.error("❌ New config also doesn't work:");
-    console.error("   Articles:", newArticles.length);
-    console.error("   Errors:", newValidation.errors);
-    process.exit(1);
-  }
-
-  // 5. Save updated config
-  writeFileSync(configPath, JSON.stringify(newConfig, null, 2));
-
-  console.log(`\n✅ Feed healed!`);
-  console.log(`   Old selectors: ${JSON.stringify(oldConfig.selectors)}`);
-  console.log(`   New selectors: ${JSON.stringify(newConfig.selectors)}`);
-  console.log(`   Articles: ${newArticles.length}`);
+  const json = JSON.stringify(proposal, null, 2);
+  const output = values["proposal-file"];
+  if (output) writeFileSync(output, json, { flag: "wx" });
+  else console.log(json);
+  console.error(`${name}: candidate requires review (${verified.publishedCount} items)`);
+  process.exitCode = 2;
 }
 
-main().catch((err) => {
-  console.error("Fatal:", err.message);
-  process.exit(1);
-});
+if (import.meta.main) {
+  main().catch((error: Error) => {
+    console.error("Fatal:", error.message);
+    process.exitCode = 1;
+  });
+}

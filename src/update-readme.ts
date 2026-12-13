@@ -7,6 +7,7 @@
 import { readdirSync, readFileSync, writeFileSync, existsSync } from "fs";
 import { join } from "path";
 import { catalogSlug } from "./feed-catalog.js";
+import { subscriptionFor } from "./subscription.js";
 import { readFeedConfig } from "./feed-config.js";
 import type { FeedConfig } from "./types.js";
 
@@ -15,7 +16,6 @@ const CONFIGS_DIR = join(ROOT, "configs");
 const FEEDS_DIR = join(ROOT, "feeds");
 const README_PATH = join(ROOT, "README.md");
 
-const REPO = "leontloveless/ai-rss-feeds";
 
 // Markers in README for auto-generated sections
 const START_MARKER = "<!-- FEEDS_TABLE_START -->";
@@ -79,6 +79,16 @@ function tableRow(...cells: string[]): string {
   return `| ${cells.map((cell) => cell.replaceAll("|", "\\|")).join(" | ")} |`;
 }
 
+function feedRow({ config, itemCount }: FeedInfo): string {
+  const { href, sourceUrl, paused } = subscriptionFor(config);
+  const label = getSourceLabel(config);
+  const site = sourceUrl && config.parserMode !== "external" ? getSourceUrl(config) : sourceUrl;
+  const source = site ? `[${label}](${site})` : label;
+  const subscribe = paused ? "—" : `[Subscribe](${href})`;
+  const detail = paused ? "Subscriptions paused" : config.parserMode === "external" ? "Publisher" : getItemLabel(config, itemCount);
+  return tableRow(source, subscribe, detail);
+}
+
 export function generateTable(feeds: FeedInfo[]): string {
   const catalog = feeds.filter(({ name }) => catalogSlug(name) === name);
   const blogs = catalog.filter(
@@ -87,7 +97,7 @@ export function generateTable(feeds: FeedInfo[]): string {
       f.config.parserMode !== "changelog" &&
       f.config.parserMode !== "external"
   );
-  const external = catalog.map(({ config }) => config).filter((config) => config.parserMode === "external");
+  const external = catalog.filter(({ config }) => config.parserMode === "external");
   const releases = catalog.filter(
     (f) => f.config.parserMode === "github-releases"
   );
@@ -101,11 +111,7 @@ export function generateTable(feeds: FeedInfo[]): string {
     lines.push(`### Websites (${blogs.length})\n`);
     lines.push("| Source | Feed | Entries |");
     lines.push("|------|------|--------|");
-    for (const f of blogs) {
-      const source = `[${f.config.feed.title}](${getSourceUrl(f.config)})`;
-      const subscribe = `[Subscribe](https://raw.githubusercontent.com/${REPO}/main/feeds/${f.name}.xml)`;
-      lines.push(tableRow(source, subscribe, getItemLabel(f.config, f.itemCount)));
-    }
+    lines.push(...blogs.map(feedRow));
     lines.push("");
   }
 
@@ -113,12 +119,7 @@ export function generateTable(feeds: FeedInfo[]): string {
     lines.push(`### External RSS (${external.length})\n`);
     lines.push("| Source | Feed | Provider |");
     lines.push("|------|------|--------|");
-    for (const config of external) {
-      const source = `[${config.feed.title}](${config.url})`;
-      const feedUrl = config.rssExtraction.feedUrl;
-      const subscribe = `[Subscribe](${feedUrl})`;
-      lines.push(tableRow(source, subscribe, "Publisher"));
-    }
+    lines.push(...external.map(feedRow));
     lines.push("");
   }
 
@@ -126,11 +127,7 @@ export function generateTable(feeds: FeedInfo[]): string {
     lines.push(`### GitHub Releases (${releases.length})\n`);
     lines.push("| Project | Feed | Entries |");
     lines.push("|---------|------|--------|");
-    for (const f of releases) {
-      const source = `[${getSourceLabel(f.config)}](${getSourceUrl(f.config)})`;
-      const subscribe = `[Subscribe](https://raw.githubusercontent.com/${REPO}/main/feeds/${f.name}.xml)`;
-      lines.push(tableRow(source, subscribe, getItemLabel(f.config, f.itemCount)));
-    }
+    lines.push(...releases.map(feedRow));
     lines.push("");
   }
 
@@ -138,11 +135,7 @@ export function generateTable(feeds: FeedInfo[]): string {
     lines.push(`### Changelogs (${changelogs.length})\n`);
     lines.push("| Project | Feed | Entries |");
     lines.push("|---------|------|--------|");
-    for (const f of changelogs) {
-      const source = `[${f.config.feed.title}](${getSourceUrl(f.config)})`;
-      const subscribe = `[Subscribe](https://raw.githubusercontent.com/${REPO}/main/feeds/${f.name}.xml)`;
-      lines.push(tableRow(source, subscribe, getItemLabel(f.config, f.itemCount)));
-    }
+    lines.push(...changelogs.map(feedRow));
     lines.push("");
   }
 

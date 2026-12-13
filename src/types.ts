@@ -10,6 +10,7 @@ interface FeedMetadata {
   selectors?: unknown; // legacy configs may include unused selectors in other modes
   createdAt: string;
   lastHealed?: string;
+  subscriptionPaused?: boolean;
 }
 
 interface CssSelectors {
@@ -85,6 +86,7 @@ export type FeedConfig = FeedMetadata & (
 export interface Snapshot {
   lastSuccess: string;
   articleCount: number;
+  countVersion?: 2;
   knownLinks: string[];
   consecutiveErrors: number;
   lastError?: string;

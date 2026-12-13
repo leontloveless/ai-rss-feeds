@@ -111,6 +111,10 @@ export function parseFeedConfig(value: unknown, source: string): FeedConfig {
     requireHttpUrl(config.url, "url");
     nonEmptyString(config.createdAt, "createdAt");
     optionalStrings(config, "", "lastHealed");
+    if (config.subscriptionPaused !== undefined &&
+        (config.parserMode !== "external" || typeof config.subscriptionPaused !== "boolean")) {
+      throw new Error("subscriptionPaused must be a boolean on a native feed");
+    }
 
     const feed = object(config.feed, "feed");
     nonEmptyString(feed.title, "feed.title");

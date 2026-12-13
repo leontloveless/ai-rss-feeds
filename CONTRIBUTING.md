@@ -31,12 +31,22 @@ bun run check                    # Type check, validate configs, run tests, chec
 bun run validate --name <slug>   # Check a live feed without writing files
 bun run update:one <slug>         # Regenerate a feed and write its health snapshot
 bun run add <url>                 # Add a new feed
+bun run heal <slug>               # Recheck and print a proposed extraction repair
 bun run readme                    # Regenerate README tables
 bun run site:build                # Build the static directory from checked-in feed data
 ```
 
 `bun run validate` validates all configured feeds without writing files. Generated feeds run the same six checks as an update. Native feeds check upstream RSS or Atom and article links. The command exits nonzero if a feed fails or the requested slug does not exist.
 
-The pull request workflow runs `bun run check` on the PR head. The status reporter attaches `feed/verify` to that commit. Feed automation runs the same checks before publishing its candidate commit. Scheduled updates publish successful feeds and health snapshots, list failures in the run summary, and report failure if a feed could not be updated.
+The pull request workflow runs `bun run check` on the PR head. The status reporter attaches `feed/verify` to that commit. Feed automation runs the same checks before publishing its candidate commit. Scheduled updates publish validated RSS and successful snapshots together. A failed source keeps its last RSS and successful baseline while the run records the failure. Date enrichment leaves undated articles in the candidate. A refresh that starts on an older `main` must be rerun.
 
-Once both check workflows are on `main` and a PR receives `feed/verify`, require that status on `main` with GitHub Actions as the expected source. Use a required status check without a pull-request-only rule so the scheduled updater and healer can publish checked commits. Keep the up-to-date-branch option off so a native-feed PR can use its verified head. Git rejects a scheduled push if `main` has moved and the update would require rewriting history.
+The manual Heal Feed workflow produces a review artifact when extraction rules
+need repair. Review the proposed config, regenerate the feed with
+`bun run update:one <slug>`, and submit the result in a regular PR.
+
+When a publisher’s native feed has a confirmed identity conflict, set
+`subscriptionPaused` to `true` in its config and run `bun run readme`. The
+directory, OPML and intake reply withhold the subscription until the config is
+reviewed again.
+
+Once both check workflows are on `main` and a PR receives `feed/verify`, require that status on `main` with GitHub Actions as the expected source. Use a required status check without a pull-request-only rule so the scheduled updater can publish checked commits. Keep the up-to-date-branch option off so a native-feed PR can use its verified head. Git rejects a scheduled push if `main` has moved and the update would require rewriting history.

@@ -26,9 +26,9 @@ test("Groq News cards preserve RSS fields and deduplicate links", async () => {
       link: "https://groq.com/newsroom/groq-closes-usd350-million-series-a-building-the-world-s-leading-ai-inference-cloud",
     },
   ]);
-  expect(articles.map((article) => article.date?.getFullYear())).toEqual([2026, 2026]);
-  expect(articles.map((article) => article.date?.getMonth())).toEqual([9, 7]);
-  expect(articles.map((article) => article.date?.getDate())).toEqual([15, 17]);
+  expect(articles.map((article) => article.date?.getUTCFullYear())).toEqual([2026, 2026]);
+  expect(articles.map((article) => article.date?.getUTCMonth())).toEqual([9, 7]);
+  expect(articles.map((article) => article.date?.getUTCDate())).toEqual([15, 17]);
   expect(validateQuick(articles).valid).toBe(true);
 
   const feed = await new RSSParser().parseString(generateRSS(articles, config));
