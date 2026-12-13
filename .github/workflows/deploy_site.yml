@@ -90,6 +90,8 @@ jobs:
           done
           [[ "$deployed" == "$REVISION" ]]
           curl -fsS --max-time 20 "$SITE_URL/?revision=$REVISION" | cmp dist/site/index.html -
+          curl -fsS --max-time 20 "$SITE_URL/sitemap.xml?revision=$REVISION" | cmp dist/site/sitemap.xml -
+          curl -fsS --max-time 20 "$SITE_URL/robots.txt" | grep -Fx "Sitemap: $SITE_URL/sitemap.xml"
           curl -fsS --max-time 20 "$SITE_URL/feeds.opml?revision=$REVISION" | cmp dist/site/feeds.opml -
           feed=$(find dist/site/feeds -name '*.xml' -type f -print -quit)
           curl -fsS --max-time 20 "$SITE_URL/${feed#dist/site/}?revision=$REVISION" | cmp "$feed" -

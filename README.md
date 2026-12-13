@@ -19,6 +19,8 @@ The production directory is [rss.funsites.app](https://rss.funsites.app/). The [
 
 Set the repository variable `SITE_URL` to `https://rss.funsites.app`. Set the `CLOUDFLARE_ACCOUNT_ID` and `CLOUDFLARE_API_TOKEN` secrets for the production Worker. The GitHub Actions token needs Editor access to the `ai-rss-feeds` Worker. The initial domain binding is declared in `cloudflare.config.ts`. Routine deployments upload a version and direct traffic to it. The build uses `SITE_URL` for generated feed URLs in the OPML export. Local builds without this variable use the existing GitHub RSS URLs.
 
+With `SITE_URL` set, the build also writes canonical links, an XML sitemap, and `robots.txt`. The sitemap lists the directory and source pages with a usable feed. Topic filters share the directory's canonical URL. The Cloudflare redirect rule for `rss.funsites.app` upgrades HTTP requests to HTTPS and preserves their paths and query strings.
+
 The production directory at [rss.funsites.app](https://rss.funsites.app/) records page views in the existing FunSites GA4 property. The tag loads only on that origin and honors Do Not Track and Global Privacy Control. Page URLs exclude their query and fragment, and the tag sends no referrer, search terms, or feed-copy events. Project Hub reads this host separately.
 
 ## 📖 Available Feeds
