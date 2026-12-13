@@ -355,7 +355,7 @@ function sourcePage(source: Source, canonical?: URL): string {
     <a href="${escapeMarkup(entry.link)}">${escapeMarkup(entry.title)}</a>
     ${renderDate(entry.date)}
   </li>`).join("\n");
-  const context = source.paused ? "" : source.kind === "native"
+  const context = source.kind === "native"
     ? "Open the RSS feed for the latest entries."
     : entries ? "" : "There are no entries available in this feed yet.";
 
@@ -366,20 +366,20 @@ function sourcePage(source: Source, canonical?: URL): string {
       <p class="source-kind">${kinds[source.kind]}</p>
       <h1 id="source-title">${escapeMarkup(source.title)}</h1>
       ${description ? `<p class="source-description">${description}</p>` : ""}
-      <div class="source-links">
+      ${source.url || available ? `<div class="source-links">
         ${source.url ? `<a class="button button-accent" href="${escapeMarkup(source.url)}">Visit source</a>` : ""}
         ${rssActions(source, prefix)}
-      </div>
+      </div>` : ""}
       ${available ? `<p class="source-description">${provenance}</p>` : ""}
       ${source.paused ? '<p class="warning">Subscriptions paused while this feed’s identity is checked.</p>' : ""}
       ${delayed ? `<p class="warning">Latest update failed.${source.xml ? " The last available entries are shown." : ""}</p>` : ""}
       ${checked ? `<p class="last-check">Last successful check ${renderDate(checked)}</p>` : ""}
     </section>
-    <section class="entries" aria-labelledby="entries-title">
+    ${source.paused ? "" : `<section class="entries" aria-labelledby="entries-title">
       <h2 id="entries-title">Recent entries</h2>
       ${context ? `<p>${context}</p>` : ""}
       ${entries ? `<ul>${entries}</ul>` : ""}
-    </section>
+    </section>`}
   </main>`, { alternate, canonical });
 }
 

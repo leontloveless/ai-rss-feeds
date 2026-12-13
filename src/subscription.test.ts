@@ -31,7 +31,7 @@ test("the built directory serves old RSS and omits a paused native address acros
     const opml = load(readFileSync(join(site, "feeds.opml"), "utf8"), { xml: true });
     const readme = generateTable([{ name: paused.name, config: paused, itemCount: 0 }]);
     expect(source(".warning").text()).toContain("Subscriptions paused");
-    expect(source(".source-links a, .source-links button, link[rel='alternate']")).toHaveLength(0);
+    expect(source(".source-links a, .source-links button, link[rel='alternate'], #entries-title")).toHaveLength(0);
     expect(opml(`outline[xmlUrl="${paused.url}"]`)).toHaveLength(0);
     expect(readme).toContain("Subscriptions paused");
     expect(readme).not.toContain(paused.url);
