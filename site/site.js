@@ -2,7 +2,6 @@ const edition = document.querySelector(".masthead-edition");
 if (edition) {
   const checked = new Date(edition.dateTime);
   edition.textContent = checked.toLocaleDateString("en", { dateStyle: "full" });
-  edition.hidden = false;
 }
 
 const search = document.querySelector("#search");
