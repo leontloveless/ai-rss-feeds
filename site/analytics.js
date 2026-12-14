@@ -12,16 +12,10 @@
 
   gtag("js", new Date());
   gtag("config", measurementId, {
-    send_page_view: false,
     page_location: pageLocation,
     page_referrer: "",
     allow_google_signals: false,
     allow_ad_personalization_signals: false,
-  });
-  gtag("event", "page_view", {
-    page_location: pageLocation,
-    page_referrer: "",
-    page_title: document.title,
   });
 
   const script = document.createElement("script");
