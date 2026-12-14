@@ -3,7 +3,7 @@
       navigator.globalPrivacyControl === true ||
       navigator.doNotTrack === "1") return;
 
-  const measurementId = "G-841J930MES";
+  const measurementId = "G-HEX804YSS3";
   const pageLocation = location.origin + location.pathname;
   const dataLayer = window.dataLayer ??= [];
   function gtag() {
