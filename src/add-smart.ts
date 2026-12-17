@@ -23,7 +23,7 @@ import { prepareFeed } from "./prepare-feed.js";
 import { savePreparedFeed } from "./snapshot.js";
 import { normalizeUrl, rawFeedUrl, subscriptionFor } from "./subscription.js";
 import { readFeedConfig } from "./feed-config.js";
-import type { FeedConfig } from "./types.js";
+import type { FeedConfig, FeedMediaType } from "./types.js";
 
 const CONFIGS_DIR = join(import.meta.dir, "..", "configs");
 
@@ -47,6 +47,7 @@ interface ExistingFeed {
 
 interface DiscoveredFeed {
   url: string;
+  mediaType: FeedMediaType;
   title?: string;
   description?: string;
   language?: string;
@@ -180,10 +181,13 @@ export async function validateFeedCandidate(feedUrl: string): Promise<Discovered
     });
     if (!res.ok) return null;
 
-    const parsed = await parsePublishedFeed(await res.text());
+    const xml = await res.text();
+    const parsed = await parsePublishedFeed(xml);
+    const isAtom = cheerio.load(xml, { xml: true }).root().children("feed").length > 0;
 
     return {
       url: res.url || feedUrl,
+      mediaType: isAtom ? "application/atom+xml" : "application/rss+xml",
       title: parsed.title?.trim(),
       description: parsed.description?.trim(),
       language: parsed.language?.trim(),
@@ -469,7 +473,7 @@ async function main() {
         author: existingFeed.author || hostname,
       },
       parserMode: "external",
-      rssExtraction: { feedUrl: existingFeed.url },
+      rssExtraction: { feedUrl: existingFeed.url, mediaType: existingFeed.mediaType },
       createdAt: new Date().toISOString(),
     };
     mkdirSync(CONFIGS_DIR, { recursive: true });

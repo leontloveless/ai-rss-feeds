@@ -22,7 +22,7 @@ The production directory at [rss.funsites.app](https://rss.funsites.app/) record
 
 ## Feed processing
 
-Publisher feeds link to the upstream feed. GitHub releases come from the Releases API. Hosted website feeds use checked-in parser configs. The optional agentic fallback helps draft a config for review, and routine updates run the parser with the saved config. The healer can propose a repair for a broken parser.
+Publisher feeds link to the upstream feed. Native intake records RSS or Atom in `rssExtraction.mediaType` so readers can discover the subscription from the source page. GitHub releases come from the Releases API. Hosted website feeds use checked-in parser configs. The optional agentic fallback helps draft a config for review, and routine updates run the parser with the saved config. The healer can propose a repair for a broken parser.
 
 ### Parser modes
 

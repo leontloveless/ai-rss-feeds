@@ -6,7 +6,7 @@ import { load } from "cheerio";
 import { readFeedConfig } from "./feed-config.js";
 import { generateTable } from "./update-readme.js";
 
-test("the built directory serves old RSS and omits a paused native address across subscription entrances", () => {
+test("the directory exposes available RSS and Atom feeds and hides paused subscriptions", () => {
   const repository = join(import.meta.dir, "..");
   const fixture = mkdtempSync(join(tmpdir(), "directory-test-"));
   try {
@@ -36,6 +36,16 @@ test("the built directory serves old RSS and omits a paused native address acros
     expect(readme).toContain("Subscriptions paused");
     expect(readme).not.toContain(paused.url);
     expect(opml('outline[xmlUrl="https://rss.funsites.app/feeds/groq-news.xml"]')).toHaveLength(1);
+    for (const [slug, mediaType] of [
+      ["github-blog", "application/rss+xml"],
+      ["youtube-com", "application/atom+xml"],
+      ["groq-news", "application/rss+xml"],
+    ]) {
+      const page = load(readFileSync(join(site, "sources", slug, "index.html"), "utf8"));
+      const alternate = page(`head link[rel="alternate"][type="${mediaType}"]`);
+      expect(alternate).toHaveLength(1);
+      expect(alternate.attr("href")).toBe(page(".rss-link").attr("href"));
+    }
     for (const slug of ["groq-news", "paulgraham"]) {
       expect(readFileSync(join(site, "feeds", `${slug}.xml`)))
         .toEqual(readFileSync(join(repository, "feeds", `${slug}.xml`)));
