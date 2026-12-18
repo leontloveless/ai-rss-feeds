@@ -50,7 +50,7 @@ The tables show the number of stored entries for generated feeds. The [live dire
 | [文匯香港](https://www.wenweipo.com/hongkong) | [Subscribe](https://raw.githubusercontent.com/leontloveless/ai-rss-feeds/main/feeds/wenweipo-hongkong.xml) | 15 articles |
 | [Windsurf Blog](https://windsurf.com/blog) | [Subscribe](https://raw.githubusercontent.com/leontloveless/ai-rss-feeds/main/feeds/windsurf.xml) | 50 articles |
 
-### External RSS (8)
+### External RSS (9)
 
 | Source | Feed | Provider |
 |------|------|--------|
@@ -58,6 +58,7 @@ The tables show the number of stored entries for generated feeds. The [live dire
 | [booking.ai](https://booking.ai/) | [Subscribe](https://booking.ai/feed) | Publisher |
 | [The latest developer news & insights - The GitHub Blog](https://github.blog/news-insights/) | [Subscribe](https://github.blog/news-insights/feed/) | Publisher |
 | [Hugging Face - Blog](https://huggingface.co/blog) | [Subscribe](https://huggingface.co/blog/feed.xml) | Publisher |
+| [OffMedian Daily Signal Digest](https://offmedian.com/daily/feed.xml) | [Subscribe](https://offmedian.com/daily/feed.xml) | Publisher |
 | [OpenAI News](https://openai.com/news/) | [Subscribe](https://openai.com/news/rss.xml) | Publisher |
 | [Engineering Blog](https://engineering.roku.com/) | [Subscribe](https://engineering.roku.com/feed) | Publisher |
 | [Monzo – It's time for a new kind of bank](https://share.google/DVO0e53D9NBLGntfT) | [Subscribe](https://monzo.com/feed.xml) | Publisher |
