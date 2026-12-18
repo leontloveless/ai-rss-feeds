@@ -57,10 +57,13 @@ interface GithubReleasesMode {
   };
 }
 
+export type FeedMediaType = "application/rss+xml" | "application/atom+xml";
+
 interface RssMode<Mode extends "rss" | "external"> {
   parserMode: Mode;
   rssExtraction: {
-    feedUrl: string; // upstream RSS/Atom feed URL to mirror
+    feedUrl: string; // upstream RSS/Atom feed URL
+    mediaType?: FeedMediaType; // format of the native feed for autodiscovery
     linkRewrite?: {
       from: string;
       to: string;

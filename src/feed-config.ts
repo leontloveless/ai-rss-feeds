@@ -83,6 +83,10 @@ function validateReleases(value: unknown): void {
 function validateRss(value: unknown): void {
   const rss = object(value, "rssExtraction");
   requireHttpUrl(rss.feedUrl, "rssExtraction.feedUrl");
+  const { mediaType } = rss;
+  if (mediaType !== undefined && mediaType !== "application/rss+xml" && mediaType !== "application/atom+xml") {
+    throw new Error("rssExtraction.mediaType must be application/rss+xml or application/atom+xml");
+  }
   if (rss.linkRewrite !== undefined) {
     const rewrite = object(rss.linkRewrite, "rssExtraction.linkRewrite");
     nonEmptyString(rewrite.from, "rssExtraction.linkRewrite.from");

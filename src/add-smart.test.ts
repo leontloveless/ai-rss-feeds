@@ -123,8 +123,23 @@ test("accepts a valid native feed when article pages block automated requests", 
     url: feedUrl,
     title: "Example News",
     description: "Example updates",
+    mediaType: "application/rss+xml",
   });
   expect(requestedUrls).toEqual([feedUrl]);
+});
+
+test("identifies Atom from the document when the server returns generic XML", async () => {
+  const feedUrl = "https://example.com/feed.xml";
+  globalThis.fetch = (async (_input: string | URL | Request) => new Response(`<?xml version="1.0"?>
+    <feed xmlns="http://www.w3.org/2005/Atom">
+      <title>Example feed</title>
+      <entry><title>Example article</title><link href="https://example.com/article"/></entry>
+    </feed>`, { headers: { "Content-Type": "application/xml" } })) as typeof fetch;
+
+  await expect(validateFeedCandidate(feedUrl)).resolves.toMatchObject({
+    url: feedUrl,
+    mediaType: "application/atom+xml",
+  });
 });
 
 test("rejects a native feed when its certificate cannot be verified", async () => {

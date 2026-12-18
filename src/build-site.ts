@@ -5,7 +5,7 @@ import { catalogSlug } from "./feed-catalog.js";
 import { readFeedConfig } from "./feed-config.js";
 import { loadSnapshot } from "./snapshot.js";
 import { subscriptionFor } from "./subscription.js";
-import type { FeedConfig, Snapshot } from "./types.js";
+import type { FeedConfig, FeedMediaType, Snapshot } from "./types.js";
 
 const root = join(import.meta.dir, "..");
 const assets = join(root, "site");
@@ -66,6 +66,7 @@ interface Source {
   paused: boolean;
   kind: keyof typeof kinds;
   rss: string;
+  mediaType?: FeedMediaType;
   xml?: string;
   entries: Entry[];
   snapshot?: Snapshot | null;
@@ -109,7 +110,7 @@ async function loadSource(config: FeedConfig): Promise<Source> {
     entries: [],
   };
   if (config.parserMode === "external") {
-    return { ...source, kind: "native" };
+    return { ...source, kind: "native", mediaType: config.rssExtraction.mediaType };
   }
   if (config.parserMode === "github-releases") {
     const { owner, repo } = config.githubReleasesExtraction;
@@ -123,6 +124,7 @@ async function loadSource(config: FeedConfig): Promise<Source> {
   const xmlPath = join(root, source.rss);
   if (existsSync(xmlPath)) {
     source.xml = readFileSync(xmlPath, "utf8");
+    source.mediaType = "application/rss+xml";
     const parsed = await parser.parseString(source.xml);
     for (const item of parsed.items) {
       const link = httpUrl(item.link);
@@ -350,7 +352,9 @@ function sourcePage(source: Source, canonical?: URL): string {
     : "RSS feed generated and hosted by AI RSS Feeds.";
   const checked = isoDate(source.snapshot?.lastSuccess);
   const delayed = (source.snapshot?.consecutiveErrors ?? 0) > 0;
-  const alternate = available && source.xml ? `<link rel="alternate" type="application/rss+xml" title="${escapeMarkup(source.title)}" href="${href}">` : "";
+  const alternate = available && source.mediaType
+    ? `<link rel="alternate" type="${source.mediaType}" title="${escapeMarkup(source.title)}" href="${href}">`
+    : "";
   const entries = source.entries.map((entry) => `<li>
     <a href="${escapeMarkup(entry.link)}">${escapeMarkup(entry.title)}</a>
     ${renderDate(entry.date)}
