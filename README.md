@@ -6,7 +6,9 @@ An open RSS directory for websites, publisher feeds, and GitHub releases. Find a
 
 ## Subscribe
 
-Open a source in the directory and copy its RSS URL into your reader. To subscribe to the whole directory, download the OPML file and import it into your reader.
+Search by name, topic, website or feed address. Open a source to preview it and copy the RSS or Atom URL into your reader. The [subscription guide](https://rss.funsites.app/how-to-subscribe/) covers Feedly, Inoreader and OPML imports.
+
+Use the filters to export matching feeds, or select individual feeds across searches and topics. Selections stay in the current browser tab. Clear all filters to download the full directory.
 
 Download a smaller OPML list for [AI research](https://rss.funsites.app/topics/ai-research/), [coding tools](https://rss.funsites.app/topics/coding-tools/), [open source](https://rss.funsites.app/topics/open-source/), [engineering blogs](https://rss.funsites.app/topics/engineering/) or [finance and markets](https://rss.funsites.app/topics/finance/).
 

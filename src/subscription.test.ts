@@ -5,8 +5,9 @@ import { tmpdir } from "node:os";
 import { load } from "cheerio";
 import { readFeedConfig } from "./feed-config.js";
 import { generateTable } from "./update-readme.js";
+import { makeOpml } from "../site/export.js";
 
-test("the directory exposes available RSS and Atom feeds and hides paused subscriptions", () => {
+test("the directory exposes available RSS and Atom feeds and hides paused subscriptions", async () => {
   const repository = join(import.meta.dir, "..");
   const fixture = mkdtempSync(join(tmpdir(), "directory-test-"));
   try {
@@ -47,11 +48,33 @@ test("the directory exposes available RSS and Atom feeds and hides paused subscr
       expect(alternate.attr("href")).toBe(page(".rss-link").attr("href"));
     }
     const home = load(readFileSync(join(site, "index.html"), "utf8"));
+    const catalog = JSON.parse(home("#catalog").text());
+    expect(catalog).not.toHaveProperty(paused.name);
+    expect(catalog).not.toHaveProperty("paulgraham");
+    expect(home(".filter-list").text()).not.toContain("Native RSS");
+    expect(home(".feed-row .pick input")).toHaveLength(opml("outline").length);
+    const { filterDirectory } = await import(join(site, "search.js"));
+    const rows = home(".feed-row").toArray().map(el => ({ dataset: home(el).data() }));
+    const releases = filterDirectory(rows, "", { type: "Release" });
+    expect(releases.length).toBeGreaterThan(1);
+    const selected = filterDirectory(rows, "Claude Code RSS", { type: "Release" });
+    expect(selected).toHaveLength(1);
+    const result = load(makeOpml([catalog[selected[0].dataset.slug]]), { xml: true });
+    expect(result("outline").attr("xmlUrl")).toBe("https://rss.funsites.app/feeds/claude-code-releases.xml");
+    expect(filterDirectory(rows, "K8s", { provider: "Publisher" })).toHaveLength(0);
+    expect(filterDirectory(rows, "", { topic: "ai-research", provider: "GitHub" })).toHaveLength(0);
+    expect(filterDirectory(rows, "OffMedian", { language: "Chinese" })).toHaveLength(1);
+    expect(filterDirectory(rows, "OffMedian", { language: "English" })).toHaveLength(1);
+    for (const [slug, item] of Object.entries(catalog) as [string, {feed:string}][]) {
+      const hits = filterDirectory(rows, item.feed);
+      expect(hits.map((row: {dataset: {slug: string}}) => row.dataset.slug)).toEqual([slug]);
+    }
     const map = load(readFileSync(join(site, "sitemap.xml"), "utf8"), { xml: true });
     const urls = map("loc").toArray().map(el => map(el).text());
     expect(urls).not.toContain("https://rss.funsites.app/sources/openai-com/");
     expect(urls).not.toContain("https://rss.funsites.app/sources/share-google/");
     expect(new Set(urls).size).toBe(urls.length);
+    expect(urls).toContain("https://rss.funsites.app/how-to-subscribe/");
     expect(home("a[href='topics/ai-research/']").length).toBeGreaterThan(0);
     for (const url of urls) {
       const path = new URL(url).pathname;
@@ -61,6 +84,7 @@ test("the directory exposes available RSS and Atom feeds and hides paused subscr
       if (path.startsWith("/topics/")) {
         const list = load(readFileSync(join(site, path, "feeds.opml"), "utf8"), { xml: true });
         expect(page(".feed-row").length).toBeGreaterThan(0);
+        expect(JSON.parse(page("#catalog").text())).toEqual(catalog);
         expect(list("outline")).toHaveLength(page(".feed-row").length);
         expect(list(`outline[xmlUrl="${paused.url}"]`)).toHaveLength(0);
         expect(page(".feed-row").text()).not.toContain("OpenAI News");
@@ -71,6 +95,9 @@ test("the directory exposes available RSS and Atom feeds and hides paused subscr
         expect(page("[data-copy]").attr("data-copy")).toBe(page(".rss-link").attr("href"));
         if (path.includes("claude-code-releases")) {
           expect(page("h1").text()).toBe("Claude Code Releases");
+          expect(page(".entries > ul > li").length).toBeLessThanOrEqual(5);
+          expect(page(".entries > ul p").length).toBeGreaterThan(0);
+          expect(page(".related a[href='../../sources/anthropic/']")).toHaveLength(1);
           expect(page(".source-description").text()).toContain("anthropics/claude-code");
           expect(page(".provenance").text()).toContain("stable releases only");
         }

@@ -10,13 +10,21 @@ python3 -m http.server 4173 --bind 127.0.0.1 --directory dist/site
 
 Open [the local directory](http://127.0.0.1:4173/). The build reads checked-in configs, RSS files, and health snapshots. It writes the static site and copies hosted feeds into `dist/site/`. The build makes no live fetches or model calls.
 
+## Directory behavior
+
+`src/directory-metadata.ts` separates content type, distribution method and language. Add aliases for product names or migrated URLs there. Related feeds favor companion products, then distribute exposure across curated topics. Add only links with an editorial connection.
+
+`site/search.js` searches locally, including subscription addresses. Only a public-looking HTTP(S) address can prefill the GitHub request link. Do not send raw search text to analytics. Selection stores slugs for the current tab only. Both browser exports and the static generator use `site/export.js` and the current catalog of available subscriptions.
+
+For a production-style local preview run `SITE_URL=https://rss.funsites.app bun run site:build`. Copied addresses and OPML use that public origin while RSS links open local files. Without `SITE_URL`, exports and copied addresses use the repository’s raw feed URLs. Serve the build over HTTP so browser modules can load.
+
 ## Production deployment
 
 The production directory is [rss.funsites.app](https://rss.funsites.app/). The [Deploy feed directory workflow](../.github/workflows/deploy_site.yml) serves `dist/site/` through Cloudflare Workers Static Assets. It runs on pushes to `main` and after the Feed update, repair, and intake workflows complete. Each deployment reads the current `main` branch so successfully published snapshots reach the directory even when an upstream feed fails. The public `/revision.txt` identifies the serving commit, and the workflow checks it before redeploying.
 
 Set the repository variable `SITE_URL` to `https://rss.funsites.app`. Set the `CLOUDFLARE_ACCOUNT_ID` and `CLOUDFLARE_API_TOKEN` secrets for the production Worker. The Cloudflare API token needs Editor access to the `ai-rss-feeds` Worker. The initial domain binding is declared in `cloudflare.config.ts`. Routine deployments upload a version and direct traffic to it. The build uses `SITE_URL` for generated feed URLs in the OPML export. Local builds without this variable use the existing GitHub RSS URLs.
 
-With `SITE_URL` set, the build also writes canonical links, an XML sitemap, and `robots.txt`. The sitemap lists the directory, nonempty curated topics and primary source pages with a usable feed. Each collection in `src/topics.ts` has a static page and a scoped OPML export. Old query filters still use the directory canonical. A hosted copy points its RSS self link to the website. The checked-in XML keeps its GitHub address. The Cloudflare redirect rule for `rss.funsites.app` upgrades HTTP requests to HTTPS and preserves their paths and query strings.
+With `SITE_URL` set, the build also writes canonical links, an XML sitemap, and `robots.txt`. The sitemap lists the directory, subscription guide, nonempty curated topics and primary source pages with a usable feed. Each collection in `src/topics.ts` has a static page and a scoped OPML export. Old query filters still use the directory canonical. A hosted copy points its RSS self link to the website. The checked-in XML keeps its GitHub address. The Cloudflare redirect rule for `rss.funsites.app` upgrades HTTP requests to HTTPS and preserves their paths and query strings.
 
 ## Discovery and measurement
 
