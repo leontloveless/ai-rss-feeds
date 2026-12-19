@@ -4,6 +4,7 @@
 
 import { existsSync, readFileSync, writeFileSync, mkdirSync, mkdtempSync, renameSync, rmSync } from "fs";
 import { dirname, join } from "path";
+import { observe } from "./feed-health.js";
 import type { Article, FeedConfig, Snapshot } from "./types.js";
 
 const CACHE_DIR = join(import.meta.dir, "..", "cache");
@@ -28,8 +29,16 @@ export function savePreparedFeed(
   register = false,
 ): void {
   const root = join(import.meta.dir, "..");
+  const previous = loadSnapshot(config.name);
+  const now = new Date();
+  const months = articles.filter(a => a.dateMonth && !a.date).map(a => [a.link, a.dateMonth]);
   const snapshot: Snapshot = {
-    lastSuccess: new Date().toISOString(),
+    ...observe(previous, now, true),
+    lastSuccess: now.toISOString(),
+    firstSeenAt: Object.fromEntries(articles.filter(a => !a.date).map(a => [
+      a.link, previous?.firstSeenAt?.[a.link] ?? now.toISOString(),
+    ])),
+    months: months.length ? Object.fromEntries(months) : undefined,
     articleCount: articles.length,
     countVersion: 2,
     knownLinks: articles.map(article => article.link),
@@ -79,6 +88,25 @@ export function savePreparedFeed(
   }
 }
 
+function writeObservation(name: string, snapshot: Snapshot) {
+  mkdirSync(CACHE_DIR, { recursive: true });
+  const temp = snapshotPath(name) + ".tmp";
+  writeFileSync(temp, JSON.stringify(snapshot, null, 2));
+  renameSync(temp, snapshotPath(name));
+}
+
+export function saveNativePreview(name: string, itemCount: number, preview: NonNullable<Snapshot["preview"]>) {
+  const now = new Date();
+  writeObservation(name, {
+    ...observe(loadSnapshot(name), now, true),
+    lastSuccess: now.toISOString(),
+    articleCount: itemCount,
+    knownLinks: preview.map(item => item.link),
+    consecutiveErrors: 0,
+    preview,
+  });
+}
+
 export function recordError(feedName: string, error: string): void {
   const existing = loadSnapshot(feedName);
   const snapshot: Snapshot = existing || {
@@ -89,6 +117,5 @@ export function recordError(feedName: string, error: string): void {
   };
   snapshot.consecutiveErrors++;
   snapshot.lastError = error;
-  mkdirSync(CACHE_DIR, { recursive: true });
-  writeFileSync(snapshotPath(feedName), JSON.stringify(snapshot, null, 2));
+  writeObservation(feedName, { ...snapshot, ...observe(existing, new Date(), false) });
 }

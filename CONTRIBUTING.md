@@ -36,9 +36,9 @@ bun run readme                    # Regenerate README tables
 bun run site:build                # Build the static directory from checked-in feed data
 ```
 
-`bun run validate` validates all configured feeds without writing files. Generated feeds run the same six checks as an update. Native feeds check upstream RSS or Atom and article links. The command exits nonzero if a feed fails or the requested slug does not exist.
+`bun run validate` validates all configured feeds without writing files. Generated feeds run the same six checks as an update. Native feeds require parseable upstream RSS or Atom and a valid article URL among the first three items. Scheduled checks keep a small preview without creating a hosted copy. The command exits nonzero if a feed fails or the requested slug does not exist.
 
-The pull request workflow runs `bun run check` on the PR head. The status reporter attaches `feed/verify` to that commit. Feed automation runs the same checks before publishing its candidate commit. Scheduled updates publish validated RSS and successful snapshots together. A failed source keeps its last RSS and successful baseline while the run records the failure. Date enrichment leaves undated articles in the candidate. A refresh that starts on an older `main` must be rerun.
+The pull request workflow runs `bun run check` on the PR head. The status reporter attaches `feed/verify` to that commit. For same-repository contributor PRs, Check changed feeds live validates changed configs and feeds separately. Inspect its summary for upstream access problems. Feed automation runs the same checks before publishing its candidate commit. Scheduled updates publish validated RSS and successful snapshots together. A failed source keeps its last RSS and successful baseline while the run records the failure. Date enrichment leaves undated articles in the candidate. A refresh that starts on an older `main` must be rerun.
 
 The manual Heal Feed workflow produces a review artifact when extraction rules
 need repair. Review the proposed config, regenerate the feed with

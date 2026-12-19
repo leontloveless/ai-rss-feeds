@@ -15,6 +15,7 @@ interface FeedMetadata {
 
 interface CssSelectors {
   articleList: string;
+  requiredLinks?: string; // Independent page selector for links that extraction must cover.
   articleItem?: string; // when articleList selects containers, relative to each container
   title: string;
   date?: string | null;
@@ -93,12 +94,18 @@ export interface Snapshot {
   knownLinks: string[];
   consecutiveErrors: number;
   lastError?: string;
+  lastAttempt?: string;
+  checks?: { day: string; passed: number; failed: number }[];
+  preview?: { title: string; link: string; date?: string }[];
+  firstSeenAt?: Record<string, string>;
+  months?: Record<string, string>;
 }
 
 export interface Article {
   title: string;
   link: string;
   date?: Date;
+  dateMonth?: string; // YYYY-MM if the publisher omits the day
   description?: string;
   content?: string; // full HTML content (for content:encoded)
 }

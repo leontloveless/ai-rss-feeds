@@ -94,6 +94,11 @@ jobs:
           curl -fsS --max-time 20 "$SITE_URL/sitemap.xml?revision=$REVISION" | cmp dist/site/sitemap.xml -
           curl -fsS --max-time 20 "$SITE_URL/robots.txt" | grep -Fx "Sitemap: $SITE_URL/sitemap.xml"
           curl -fsS --max-time 20 "$SITE_URL/feeds.opml?revision=$REVISION" | cmp dist/site/feeds.opml -
+          for path in health.json topics/ai-research/feeds.opml topics/ai-research/ sources/monzo-blog/; do
+            file="${path%/}"
+            if [[ "$path" == */ ]]; then file="$file/index.html"; fi
+            curl -fsS --max-time 20 "$SITE_URL/$path?revision=$REVISION" | cmp "dist/site/$file" -
+          done
           feed=$(find dist/site/feeds -name '*.xml' -type f -print -quit)
           curl -fsS --max-time 20 "$SITE_URL/${feed#dist/site/}?revision=$REVISION" | cmp "$feed" -
       - name: Report the serving revision

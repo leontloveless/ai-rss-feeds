@@ -16,13 +16,27 @@ The production directory is [rss.funsites.app](https://rss.funsites.app/). The [
 
 Set the repository variable `SITE_URL` to `https://rss.funsites.app`. Set the `CLOUDFLARE_ACCOUNT_ID` and `CLOUDFLARE_API_TOKEN` secrets for the production Worker. The Cloudflare API token needs Editor access to the `ai-rss-feeds` Worker. The initial domain binding is declared in `cloudflare.config.ts`. Routine deployments upload a version and direct traffic to it. The build uses `SITE_URL` for generated feed URLs in the OPML export. Local builds without this variable use the existing GitHub RSS URLs.
 
-With `SITE_URL` set, the build also writes canonical links, an XML sitemap, and `robots.txt`. The sitemap lists the directory and source pages with a usable feed. Topic filters share the directory's canonical URL. The Cloudflare redirect rule for `rss.funsites.app` upgrades HTTP requests to HTTPS and preserves their paths and query strings.
+With `SITE_URL` set, the build also writes canonical links, an XML sitemap, and `robots.txt`. The sitemap lists the directory, nonempty curated topics and primary source pages with a usable feed. Each collection in `src/topics.ts` has a static page and a scoped OPML export. Old query filters still use the directory canonical. A hosted copy points its RSS self link to the website. The checked-in XML keeps its GitHub address. The Cloudflare redirect rule for `rss.funsites.app` upgrades HTTP requests to HTTPS and preserves their paths and query strings.
 
-The production directory at [rss.funsites.app](https://rss.funsites.app/) records page views in the existing FunSites GA4 property. The tag loads only on that origin and honors Do Not Track and Global Privacy Control. Page URLs exclude their query and fragment, and the tag sends no referrer, search terms, or feed-copy events. Project Hub reads this host separately.
+## Discovery and measurement
+
+The dedicated AI RSS Feeds GA4 property receives page views only from the production origin. The tag honors Do Not Track and Global Privacy Control. It removes URL queries and fragments, clears the referrer and assigns known search engines, AI services and GitHub a fixed source and medium. Unknown or missing referrals cannot be attributed. The tag sends no search text or clipboard content.
+
+Compare equivalent 28-day windows after deployment. Check the submitted sitemap and inspect the homepage, topics and individual feeds separately in Search Console. Count indexed pages using URL Inspection. Compare impressions and clicks by landing page. Record any missing data separately from zero counts.
+
+In GA4, compare sessions with `feed_copy`, `feed_open` or `opml_download` against sessions on this hostname. A user can take several actions per visit. These events indicate intent only. Use `topic_view`, `feed_request` and `search_no_results` for navigation and gaps. For AI visibility, track actual citations separately from referrals. Repeat the same questions about OpenAI News, Anthropic News, Cursor Blog, Claude Code releases and the AI research OPML. Record the date, engine, exact question, cited URL and whether the answer gave the correct subscription and publisher.
+
+## Update health
+
+The updater targets minute 17 each hour. The `update` job must finish the batch before publishing any results. The separate `source-health` job reports failures after publication. The [heartbeat](../.github/workflows/feed_heartbeat.yml) checks scheduled starts at minute 49 and compares the public `/health.json` with UTC. A gap of more than two hours between the latest start and the check or three hours since publication warrants investigation. Both workflows depend on GitHub scheduling. An external monitor can read the same endpoint during a platform outage.
+
+Only full updates write `cache/_batch.json`. The site reports a null batch timestamp until the first full run. For each feed the snapshot preserves the last good content on failure, records the last attempt and counts checks for up to 30 UTC days. The latest five native entries are previewed without mirroring the feed. A gap over five median publication intervals and 30 days triggers a review notice. With fewer than four distinct dates the fallback is 180 days. Check the publisher before deciding whether a quiet source is stale or has moved. A block or challenge should wait for a later run or a publisher-supported alternative.
+
+The old Windsurf RSS address mirrors Devin’s publisher feed. Monzo now uses the UK blog index. Its previous external subscription stopped in 2019. The old directory path links to the replacement, but existing subscribers to the external feed need to switch in their own readers.
 
 ## Feed processing
 
-Publisher feeds link to the upstream feed. Native intake records RSS or Atom in `rssExtraction.mediaType` so readers can discover the subscription from the source page. GitHub releases come from the Releases API. Hosted website feeds use checked-in parser configs. The optional agentic fallback helps draft a config for review, and routine updates run the parser with the saved config. The healer can propose a repair for a broken parser.
+Publisher feeds link to the upstream feed. Intake prefers an explicit feed matching the requested page and limits guesses to that path. A stale or ambiguous candidate needs review. Different input URLs that resolve to the same upstream reuse its registration. Native intake records RSS or Atom in `rssExtraction.mediaType` so readers can discover the subscription from the source page. GitHub releases come from the Releases API. Hosted website feeds use checked-in parser configs. The optional agentic fallback helps draft a config for review, and routine updates run the parser with the saved config. The healer can propose a repair for a broken parser.
 
 ### Parser modes
 
@@ -35,14 +49,16 @@ Publisher feeds link to the upstream feed. Native intake records RSS or Atom in 
 | `external` | Track a site's native RSS/Atom feed | Upstream feed URL directly |
 | `github-releases` | GitHub projects | GitHub Releases API (structured data) |
 
+Use `selectors.requiredLinks` to independently identify the anchors that must appear in the extracted list. An empty match or missing article stops publication. For example, Cursor checks dated blog links across both card layouts.
+
 ### Validation layers
 
 1. **Structure**: articles ≥ 1, titles non-empty & < 500 chars, valid absolute URLs
 2. **Deduplication**: no duplicate links
-3. **Dates**: parseable, within range (2000–tomorrow), newest-first order
-4. **Link reachability**: spot-check first 3 articles (allow 1 failure)
-5. **XML validity**: generated RSS parseable by rss-parser
-6. **Regression**: article count ±50% warns, >30% known articles missing warns
+3. **Dates**: reject invalid dates and warn on range or order issues. Keep trustworthy historical dates for matching links. Show month-only labels on the website and omit unknown RSS dates. Capture first observation separately for undated entries.
+4. **Link reachability**: sample the first three published items. Require at least one reachable item and at most one failure. Confirm unsupported HEAD requests with GET.
+5. **XML validity**: parse the published XML and compare its item count, links, GUIDs and dates with the selected window
+6. **Regression**: warn on a count change over 50% or more than 30% missing links. Block a loss of over half the entries combined with over half the known links missing.
 
 ## Developer commands and configuration
 

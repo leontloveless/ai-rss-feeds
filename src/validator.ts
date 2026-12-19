@@ -87,7 +87,7 @@ function validateDates(articles: Article[]): ValidationResult {
 
   const dated = articles.filter((a) => a.date != null);
   if (dated.length === 0) {
-    warnings.push("No articles have dates");
+    warnings.push("No precise publication dates in source list");
     return { valid: true, errors, warnings };
   }
 
@@ -130,8 +130,8 @@ async function validateLinks(articles: Article[], checkLink: typeof isReachable)
     }
   }
 
-  // Allow at most 1 failure out of 3
-  if (failures > 1) {
+  // A short feed still needs at least one reachable article.
+  if (failures > 1 || failures === toCheck.length) {
     errors.push(`${failures}/${toCheck.length} links unreachable`);
   }
 
@@ -154,8 +154,10 @@ async function validateXML(xml: string, articles: Article[]): Promise<Validation
     }
     const guids = new Set<string>();
     for (const [index, item] of result.items.entries()) {
-      if (!item.guid || guids.has(item.guid) || item.link !== articles[index]?.link || !item.pubDate) {
-        errors.push(`RSS XML item ${index + 1} has a duplicate or missing GUID, wrong link, or missing date`);
+      const expected = articles[index];
+      if (!item.guid || guids.has(item.guid) || item.link !== expected?.link ||
+          item.pubDate !== expected?.date?.toUTCString()) {
+        errors.push(`RSS XML item ${index + 1} has a duplicate or missing GUID, wrong link, or wrong date`);
       }
       if (item.guid) guids.add(item.guid);
     }
@@ -206,7 +208,12 @@ function validateRegression(
     const currentLinks = new Set(articles.map((a) => a.link));
     const missing = snapshot.knownLinks.filter((l) => !currentLinks.has(l));
     const missingRatio = missing.length / snapshot.knownLinks.length;
-    if (missingRatio > 0.3) {
+    // Busy news sites can replace every link between checks without shrinking.
+    if (articles.length < snapshot.articleCount / 2 && missingRatio > 0.5) {
+      errors.push(
+        `Article count collapsed: ${snapshot.articleCount} → ${articles.length}, ${missing.length}/${snapshot.knownLinks.length} known articles disappeared`
+      );
+    } else if (missingRatio > 0.3) {
       warnings.push(
         `${missing.length}/${snapshot.knownLinks.length} known articles disappeared (${(missingRatio * 100).toFixed(0)}%)`
       );

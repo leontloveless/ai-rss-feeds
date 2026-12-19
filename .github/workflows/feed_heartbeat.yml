@@ -1,0 +1,38 @@
+name: Check feed heartbeat
+
+on:
+  schedule:
+    - cron: "49 * * * *"
+  workflow_dispatch:
+
+permissions:
+  actions: read
+
+jobs:
+  heartbeat:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Check the scheduler and the last published feed checks
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SITE_URL: ${{ vars.SITE_URL }}
+        run: |
+          set -euo pipefail
+          now=$(date +%s)
+          scheduled=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/update_feeds.yml/runs?event=schedule&branch=main&per_page=1" --jq '.workflow_runs[0].created_at // empty')
+          stale=0
+          if [[ -z "$scheduled" ]] || (( now - $(date -d "$scheduled" +%s) > 7200 )); then
+            echo "::error::No scheduled feed run in two hours. Last scheduled run $scheduled."
+            stale=1
+          fi
+          published=$(curl -fsS --retry 2 --max-time 15 "$SITE_URL/health.json" | jq -r '.lastBatch // empty')
+          if [[ -z "$published" ]]; then
+            echo "::warning::Waiting for the first published full batch."
+          elif (( now - $(date -d "$published" +%s) > 10800 )); then
+            echo "::error::The last published batch is over three hours old ($published). Check publication and deployment."
+            stale=1
+          fi
+          echo "Last schedule $scheduled · Last published batch $published" >> "$GITHUB_STEP_SUMMARY"
+          exit "$stale"

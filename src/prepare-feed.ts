@@ -45,15 +45,26 @@ export async function prepareFeed(config: FeedConfig, options: PreparationOption
   if (config.parserMode !== "rss" && config.parserMode !== "github-releases") {
     articles = await enrichDates(articles, options.loadDate);
   }
-  const published = selectFeedItems(articles);
   try {
     const issued = new Map<string, string>();
     if (options.publishedXml !== undefined) {
       const previous = await new RSSParser().parseString(options.publishedXml);
-      for (const { link, guid } of previous.items) {
+      const dates = new Map<string, Date>();
+      // Older versions substituted the config creation instant at RSS second precision.
+      const placeholder = new Date(config.createdAt).toUTCString();
+      for (const { link, guid, isoDate } of previous.items) {
         if (link && guid) issued.set(link, guid);
+        if (!link || !isoDate) continue;
+        const date = new Date(isoDate);
+        if (Number.isFinite(date.getTime()) && date.toUTCString() !== placeholder) dates.set(link, date);
+      }
+      // A detail page can fail or move beyond the lookup limit on the next refresh.
+      // Keep explicit month-only labels instead of reviving a synthetic first of the month.
+      for (const article of articles) {
+        if (!article.date && !article.dateMonth) article.date = dates.get(article.link);
       }
     }
+    const published = selectFeedItems(articles);
     const xml = renderRSS(published, config, issued);
     const verified = await validatePublication(articles, published, xml, options.baseline ?? null, options.checkLink);
     if (!verified.valid) return { stage: "verify", reason: verified.errors.join("; "), articles };

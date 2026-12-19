@@ -18,6 +18,7 @@ import * as cheerio from "cheerio";
 import { writeFileSync, mkdirSync, readdirSync, existsSync } from "fs";
 import { join } from "path";
 import { fetchGitHubAPI, fetchSource, SourceCertificateError } from "./fetcher.js";
+import { publicationPattern } from "./feed-health.js";
 import { parsePublishedFeed } from "./feed-verification.js";
 import { prepareFeed } from "./prepare-feed.js";
 import { savePreparedFeed } from "./snapshot.js";
@@ -47,6 +48,9 @@ interface ExistingFeed {
 
 interface DiscoveredFeed {
   url: string;
+  home?: string;
+  self?: string;
+  quiet: boolean;
   mediaType: FeedMediaType;
   title?: string;
   description?: string;
@@ -55,10 +59,6 @@ interface DiscoveredFeed {
 }
 
 export { normalizeUrl };
-
-function configFeedUrl(config: FeedConfig): string {
-  return subscriptionFor(config).href;
-}
 
 function loadConfigs(): FeedConfig[] {
   if (!existsSync(CONFIGS_DIR)) return [];
@@ -81,11 +81,21 @@ function configGitHubInfo(config: FeedConfig): GitHubInfo | null {
   return parseGitHubUrl(config.url);
 }
 
-function findExistingFeed(url: string): ExistingFeed | null {
+// Requests and redirects can still refer to the pre-migration addresses.
+const legacySources = new Map([
+  ["https://monzo.com/feed.xml", "monzo-blog"],
+  ["https://share.google/DVO0e53D9NBLGntfT", "monzo-blog"],
+  ["https://windsurf.com/blog", "windsurf"],
+  ["https://windsurf.com/feed.xml", "windsurf"],
+]);
+
+function findExistingFeed(url: string, configs: FeedConfig[]): ExistingFeed | null {
   const requested = normalizeUrl(url);
   const requestedGitHub = parseGitHubUrl(url);
-  for (const config of loadConfigs()) {
+  for (const config of configs) {
     const source = normalizeUrl(config.url);
+    const feedUrl = subscriptionFor(config).href;
+    const hosted = config.parserMode !== "external" && requested === `https://rss.funsites.app/feeds/${config.name}.xml`;
     const upstream = config.parserMode === "rss" || config.parserMode === "external"
       ? normalizeUrl(config.rssExtraction.feedUrl)
       : "";
@@ -93,10 +103,11 @@ function findExistingFeed(url: string): ExistingFeed | null {
     const sameGitHubRepo = requestedGitHub && configGitHub
       ? githubKey(requestedGitHub) === githubKey(configGitHub)
       : false;
-    if (requested === source || requested === upstream || sameGitHubRepo) {
+    if (requested === source || requested === upstream || sameGitHubRepo || hosted ||
+        legacySources.get(requested) === config.name || requested === normalizeUrl(feedUrl)) {
       return {
         config,
-        feedUrl: configFeedUrl(config),
+        feedUrl,
         kind: config.parserMode === "external" ? "native" : "generated",
       };
     }
@@ -104,72 +115,51 @@ function findExistingFeed(url: string): ExistingFeed | null {
   return null;
 }
 
-function uniqueUrls(urls: string[]): string[] {
-  const seen = new Set<string>();
-  const result: string[] = [];
-  for (const url of urls) {
-    try {
-      const normalized = new URL(url).href;
-      if (seen.has(normalized)) continue;
-      seen.add(normalized);
-      result.push(normalized);
-    } catch {
-      // ignore invalid candidates
+function webUrl(raw?: string, base?: string): URL | undefined {
+  const url = raw && URL.parse(raw, base);
+  if (url && /^https?:$/.test(url.protocol) && !url.username && !url.password) return url;
+}
+
+function parseHome(raw: string | undefined, feedUrl: string) {
+  const home = webUrl(raw, feedUrl);
+  if (home && normalizeUrl(home.href) !== normalizeUrl(feedUrl)) return home.href;
+}
+
+async function readFeed(xml: string, url: string, doc = cheerio.load(xml, { xml: true })): Promise<DiscoveredFeed> {
+  const parsed = await parsePublishedFeed(xml);
+  const atom = doc.root().children("feed");
+  const self = webUrl(doc('feed > link[rel="self"], channel > atom\\:link[rel="self"]').first().attr("href"), url);
+  const home = parseHome(atom.length
+    ? atom.children('link[rel="alternate"], link:not([rel])').first().attr("href")
+    : parsed.link, url);
+  // YouTube exposes the channel in both the subscription and the Atom identity.
+  const target = new URL(url);
+  for (const key of ["channel_id", "playlist_id"]) {
+    const id = target.searchParams.get(key);
+    if (id && self?.searchParams.has(key) && self.searchParams.get(key) !== id) {
+      throw new Error("Subscription identifier differs from the feed");
     }
   }
-  return result;
-}
-
-function addFeedPathCandidates(baseUrl: string, candidates: string[]): void {
-  const parsed = new URL(baseUrl);
-  const origin = parsed.origin;
-  const noSlash = baseUrl.replace(/\/$/, "");
-  const pathSegments = parsed.pathname.split("/").filter(Boolean);
-
-  candidates.push(baseUrl);
-
-  if (pathSegments.length > 0) {
-    candidates.push(
-      `${noSlash}/rss`,
-      `${noSlash}/rss/`,
-      `${noSlash}/feed`,
-      `${noSlash}/feed/`,
-      `${noSlash}/feed.xml`,
-      `${noSlash}/rss.xml`,
-      `${noSlash}/atom.xml`,
-      `${noSlash}/index.xml`
-    );
+  const channel = target.searchParams.get("channel_id");
+  if (channel && atom.length) {
+    const declared = atom.children("yt\\:channelId").text().trim();
+    const canonical = home && new URL(home).pathname.match(/^\/channel\/([^/]+)/)?.[1];
+    if ((canonical && canonical !== channel) ||
+        (declared && declared !== channel && "UC" + declared !== channel)) {
+      throw new Error("Atom channel differs from the subscription URL");
+    }
   }
-
-  for (const path of [
-    "/rss",
-    "/rss/",
-    "/feed",
-    "/feed/",
-    "/feed.xml",
-    "/rss.xml",
-    "/atom.xml",
-    "/index.xml",
-    "/blog/rss",
-    "/blog/rss/",
-    "/blog/rss.xml",
-    "/blog/feed",
-    "/blog/feed/",
-    "/blog/feed.xml",
-    "/news/rss",
-    "/news/rss/",
-    "/news/rss.xml",
-    "/news/feed",
-    "/news/feed/",
-    "/news/feed.xml",
-  ]) {
-    candidates.push(origin + path);
-  }
-}
-
-function siteDomain(hostname: string): string {
-  const parts = hostname.split(".").filter(Boolean);
-  return parts.slice(-2).join(".");
+  return {
+    url,
+    home,
+    quiet: publicationPattern(parsed.items.map(item => ({ date: item.isoDate })), Date.now()).quiet,
+    self: self?.origin === target.origin ? self.href : undefined,
+    mediaType: atom.length ? "application/atom+xml" : "application/rss+xml",
+    title: parsed.title?.trim(),
+    description: parsed.description?.trim(),
+    language: parsed.language?.trim(),
+    author: (parsed.creator || parsed.author)?.trim(),
+  };
 }
 
 export async function validateFeedCandidate(feedUrl: string): Promise<DiscoveredFeed | null> {
@@ -180,103 +170,48 @@ export async function validateFeedCandidate(feedUrl: string): Promise<Discovered
       redirect: "follow",
     });
     if (!res.ok) return null;
-
-    const xml = await res.text();
-    const parsed = await parsePublishedFeed(xml);
-    const isAtom = cheerio.load(xml, { xml: true }).root().children("feed").length > 0;
-
-    return {
-      url: res.url || feedUrl,
-      mediaType: isAtom ? "application/atom+xml" : "application/rss+xml",
-      title: parsed.title?.trim(),
-      description: parsed.description?.trim(),
-      language: parsed.language?.trim(),
-      author: (parsed.creator || parsed.author)?.trim(),
-    };
+    return await readFeed(await res.text(), res.url || feedUrl);
   } catch (error) {
     if (error instanceof SourceCertificateError) console.warn(`⚠️  ${error.message}`);
     return null;
   }
 }
 
-function collectUrlStrings(value: unknown, output: Set<string>): void {
-  if (typeof value === "string") {
-    if (/^https?:\/\//.test(value)) output.add(value);
-    return;
-  }
-  if (Array.isArray(value)) {
-    for (const item of value) collectUrlStrings(item, output);
-    return;
-  }
-  if (value && typeof value === "object") {
-    for (const child of Object.values(value as Record<string, unknown>)) {
-      collectUrlStrings(child, output);
-    }
-  }
+function advertisedFeeds(page: URL, html: string): string[] {
+  const $ = cheerio.load(html);
+  const urls = new Set<string>();
+  const base = webUrl($("base[href]").first().attr("href"), page.href)?.href ?? page.href;
+  $("link[rel~='alternate' i]").each((_, el) => {
+    if (!/application\/(?:rss\+xml|atom\+xml|xml)|text\/xml/i.test($(el).attr("type") ?? "")) return;
+    const url = webUrl($(el).attr("href"), base);
+    if (url && !/\/comments\/feed(?:\/|$)/i.test(url.pathname)) urls.add(url.href);
+  });
+  return [...urls];
 }
 
-function collectHtmlFeedCandidates(pageUrl: string, html: string): string[] {
-  const priorityCandidates: string[] = [];
-  const fallbackCandidates: string[] = [];
-  const $ = cheerio.load(html);
-  const parsedPage = new URL(pageUrl);
-  const pageDomain = siteDomain(parsedPage.hostname);
-  const preferredSlugs = new Set(
-    parsedPage.pathname
-      .split("/")
-      .filter((segment) => segment && !["blog", "news", "tag", "category"].includes(segment))
-  );
+function scopedFeeds(page: URL): string[] {
+  // A search parameter may be the only channel identifier.
+  if (new URL(normalizeUrl(page.href)).search) return [];
+  const root = page.origin + page.pathname.replace(/\/+$/, "");
+  return ["/rss", "/rss/", "/feed", "/feed/", "/feed.xml", "/rss.xml", "/atom.xml", "/index.xml"]
+    .map(path => root + path);
+}
 
-  $("link[rel~='alternate']").each((_, el) => {
-    const type = ($(el).attr("type") || "").toLowerCase();
-    const href = $(el).attr("href");
-    if (!href || (!type.includes("rss") && !type.includes("atom") && !type.includes("xml"))) {
-      return;
-    }
-    priorityCandidates.push(new URL(href, pageUrl).href);
-  });
-
-  const discoveredUrls = new Set<string>();
-  let hasPreferredTagFeed = false;
-  $("script[type='application/json'], script#__NEXT_DATA__").each((_, el) => {
-    const raw = $(el).html();
-    if (!raw) return;
-    try {
-      collectUrlStrings(JSON.parse(raw), discoveredUrls);
-    } catch {
-      // ignore non-JSON script tags
-    }
-  });
-
-  for (const url of discoveredUrls) {
-    let parsed: URL;
-    try {
-      parsed = new URL(url);
-    } catch {
-      continue;
-    }
-    if (siteDomain(parsed.hostname) !== pageDomain) continue;
-
-    const tagMatch = parsed.pathname.match(/\/tag\/([^/]+)\/?$/);
-    if (tagMatch) {
-      const tagFeed = `${url.replace(/\/$/, "")}/rss/`;
-      if (preferredSlugs.has(tagMatch[1])) {
-        hasPreferredTagFeed = true;
-        priorityCandidates.push(tagFeed);
-      } else {
-        fallbackCandidates.push(tagFeed);
-      }
-    }
-
-    if (!/\.(png|jpg|jpeg|webp|gif|svg|ico)$/i.test(parsed.pathname)) {
-      for (const slug of preferredSlugs) {
-        priorityCandidates.push(`${parsed.origin}/tag/${slug}/rss/`);
-      }
-      addFeedPathCandidates(parsed.origin, fallbackCandidates);
-    }
+function matchesPage(page: URL, feed: DiscoveredFeed): boolean {
+  const requested = new URL(normalizeUrl(page.href));
+  const target = new URL(feed.url);
+  const home = feed.home && new URL(normalizeUrl(feed.home));
+  if (home && home.href === requested.href) return true;
+  if (target.origin !== requested.origin || (home && home.origin !== requested.origin)) return false;
+  // A publisher's site-wide feed often appears in the header of every topic.
+  // Require evidence that this subscription belongs to the requested section.
+  if (requested.search) return false;
+  if (requested.pathname === "/") return !home || home.pathname === "/";
+  if (home) return false;
+  if (requested.pathname.startsWith("/channel/")) {
+    return target.searchParams.get("channel_id") === requested.pathname.split("/")[2];
   }
-
-  return uniqueUrls(hasPreferredTagFeed ? priorityCandidates : [...priorityCandidates, ...fallbackCandidates]);
+  return target.pathname.startsWith(requested.pathname + "/");
 }
 
 /**
@@ -288,6 +223,7 @@ export function parseGitHubUrl(raw: string): GitHubInfo | null {
     if (!["github.com", "www.github.com"].includes(url.hostname.toLowerCase())) {
       return null;
     }
+    if (/^\/[^/]+\/[^/]+\/.+\.(atom|rss|xml)$/i.test(url.pathname)) return null;
     const [owner, rawRepo] = url.pathname.split("/").filter(Boolean);
     const repo = rawRepo?.replace(/\.git$/i, "");
     if (!owner || !repo || !/^[A-Za-z0-9_.-]+$/.test(owner) || !/^[A-Za-z0-9_.-]+$/.test(repo)) {
@@ -388,35 +324,51 @@ async function addGitHubReleasesFeed(info: GitHubInfo): Promise<void> {
   process.stdout.write(`feed_url=${rawFeedUrl(name)}\n`);
 }
 
-/**
- * Try to discover an existing RSS/Atom feed for a URL.
- * Checks common feed paths and HTML <link> tags.
- */
 async function discoverExistingRSS(url: string): Promise<DiscoveredFeed | null> {
-  const candidates: string[] = [];
-  addFeedPathCandidates(url, candidates);
-
-  try {
-    const res = await fetchSource(url, {
-      headers: DISCOVERY_HEADERS,
-      signal: AbortSignal.timeout(15_000),
-      redirect: "follow",
-    });
-    if (res.ok) {
-      const html = await res.text();
-      candidates.push(...collectHtmlFeedCandidates(res.url || url, html));
-    }
-  } catch (error) {
-    if (error instanceof SourceCertificateError) throw error;
-    // Discovery failures become an explicit deterministic-fallback result.
+  const res = await fetchSource(url, {
+    headers: DISCOVERY_HEADERS,
+    signal: AbortSignal.timeout(15_000),
+    redirect: "follow",
+  });
+  if (!res.ok) return null;
+  const page = new URL(res.url || url);
+  const body = await res.text();
+  const doc = cheerio.load(body, { xml: true });
+  if (doc.root().children("rss, feed, rdf\\:RDF").length) {
+    return readFeed(body, page.href, doc);
   }
 
-  for (const candidate of uniqueUrls(candidates)) {
-    const valid = await validateFeedCandidate(candidate);
-    if (valid) return valid;
+  const advertised = advertisedFeeds(page, body);
+  // An ambiguous directory needs review. Never guess the first of many feeds.
+  if (advertised.length > 8) return null;
+  const matches = new Map<string, DiscoveredFeed>();
+  for (const candidate of advertised) {
+    const feed = await validateFeedCandidate(candidate);
+    if (feed && matchesPage(page, feed)) matches.set(normalizeUrl(feed.self ?? feed.url), feed);
   }
+  if (matches.size > 1) return null;
+  const [declared] = matches.values();
+  if (declared) return { ...declared, home: page.href };
 
+  for (const candidate of scopedFeeds(page)) {
+    const feed = await validateFeedCandidate(candidate);
+    if (feed && matchesPage(page, feed)) return { ...feed, home: page.href };
+  }
   return null;
+}
+
+export async function resolveRequest(url: string, configs: FeedConfig[]) {
+  const existing = findExistingFeed(url, configs);
+  if (existing) return { kind: "existing", existing } as const;
+  const repo = parseGitHubUrl(url);
+  if (repo) return { kind: "github", repo } as const;
+  const feed = await discoverExistingRSS(url);
+  if (!feed) return { kind: "agentic_fallback" } as const;
+  const matched = findExistingFeed(feed.url, configs) ?? (feed.self && findExistingFeed(feed.self, configs));
+  if (matched) return { kind: "existing", existing: matched } as const;
+  // An existing publisher page with a different subscription needs review.
+  if (feed.quiet || (feed.home && findExistingFeed(feed.home, configs))) return { kind: "agentic_fallback" } as const;
+  return { kind: "new_native", feed } as const;
 }
 
 async function main() {
@@ -427,13 +379,13 @@ async function main() {
     process.exit(1);
   }
 
-  // Check if this request is already covered before doing any work.
-  const existing = findExistingFeed(url);
-  if (existing && subscriptionFor(existing.config).paused) {
-    process.stdout.write("result=existing_paused\n");
-    return;
-  }
-  if (existing) {
+  const result = await resolveRequest(url, loadConfigs());
+  if (result.kind === "existing") {
+    const { existing } = result;
+    if (subscriptionFor(existing.config).paused) {
+      process.stdout.write("result=existing_paused\n");
+      return;
+    }
     console.log(`\n✅ Existing feed already configured: ${existing.config.name}`);
     console.log(`📖 Subscribe: ${existing.feedUrl}`);
     process.stdout.write(`existing_feed_url=${existing.feedUrl}\n`);
@@ -443,32 +395,23 @@ async function main() {
     return;
   }
 
-  // Check if it's a GitHub URL
-  const ghInfo = parseGitHubUrl(url);
-  if (ghInfo) {
-    await addGitHubReleasesFeed(ghInfo);
+  if (result.kind === "github") {
+    await addGitHubReleasesFeed(result.repo);
     return;
   }
 
-  // Check if the site already has a native RSS feed
-  console.log("🔍 Checking for existing RSS feed...");
-  const existingFeed = await discoverExistingRSS(url);
-  if (existingFeed) {
-    const matched = findExistingFeed(existingFeed.url);
-    if (matched && subscriptionFor(matched.config).paused) {
-      process.stdout.write("result=existing_paused\n");
-      return;
-    }
+  if (result.kind === "new_native") {
+    const existingFeed = result.feed;
     console.log(`\n✅ Native RSS feed found: ${existingFeed.url}`);
     // Create minimal config for README tracking (parserMode=external, no generated feed file)
     const name = uniqueConfigName(deriveConfigName(url), undefined, url);
     const hostname = new URL(url).hostname;
     const config: FeedConfig = {
       name,
-      url,
+      url: existingFeed.home ?? existingFeed.url,
       feed: {
         title: existingFeed.title || hostname,
-        description: existingFeed.description || `External RSS: ${existingFeed.url}`,
+        description: existingFeed.description || "",
         language: existingFeed.language || "en",
         author: existingFeed.author || hostname,
       },
@@ -487,7 +430,7 @@ async function main() {
     return;
   }
 
-  console.log("ℹ️  No native RSS/Atom feed was found; deterministic handling is not available.");
+  console.log("ℹ️  No single matching RSS/Atom feed could be confirmed; deterministic handling is not available.");
   console.log("   Apply the agentic-feed label or run Add Feed (Agentic Fallback) manually.");
   process.stdout.write("result=agentic_fallback\n");
   process.stdout.write("fallback_reason=no_native_feed\n");

@@ -6,6 +6,7 @@
 
 import type { Article } from "./types.js";
 import { fetchHTML } from "./fetcher.js";
+import { parsePublicationDate } from "./parser.js";
 
 const MAX_ARTICLES = 20; // Only enrich top N articles
 const CONCURRENCY = 5; // Parallel fetches
@@ -19,22 +20,21 @@ function extractDateFromDetailPage(html: string): Date | undefined {
     /property="article:published_time"\s+content="([^"]+)"/
   );
   if (metaMatch) {
-    const d = new Date(metaMatch[1]);
-    if (!isNaN(d.getTime())) return d;
+    const { date } = parsePublicationDate(metaMatch[1]);
+    if (date) return date;
   }
 
   // 2. JSON-LD datePublished
   const jsonLdMatch = html.match(/"datePublished"\s*:\s*"([^"]+)"/);
   if (jsonLdMatch) {
-    const d = new Date(jsonLdMatch[1]);
-    if (!isNaN(d.getTime())) return d;
+    const { date } = parsePublicationDate(jsonLdMatch[1]);
+    if (date) return date;
   }
 
   // 3. <time datetime="...">
   const timeMatch = html.match(/<time[^>]+datetime="([^"]+)"/);
   if (timeMatch) {
-    const d = new Date(timeMatch[1]);
-    if (!isNaN(d.getTime())) return d;
+    return parsePublicationDate(timeMatch[1]).date;
   }
 
   return undefined;
@@ -73,8 +73,9 @@ export async function enrichDates(
   articles: Article[],
   loadDate = fetchArticleDate,
 ): Promise<Article[]> {
-  if (articles.filter(article => article.date).length >= articles.length / 2) return articles;
-  const undated = articles.filter(article => !article.date).slice(0, MAX_ARTICLES);
+  const missing = articles.filter(article => !article.date && !article.dateMonth);
+  if (missing.length <= articles.length / 2) return articles;
+  const undated = missing.slice(0, MAX_ARTICLES);
   const dates = await processBatch(undated, CONCURRENCY, loadDate);
   const byLink = new Map(undated.map(({ link }, index) => [link, dates[index]]));
   return articles.map(article => {
