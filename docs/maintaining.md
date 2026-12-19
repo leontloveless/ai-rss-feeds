@@ -12,9 +12,13 @@ Open [the local directory](http://127.0.0.1:4173/). The build reads checked-in c
 
 ## Directory behavior
 
+The site self-hosts Newsreader 5.3.1 and Inter 5.3.2 variable WOFF2 subsets from Fontsource. The font licenses ship next to the files. See [Source icons](source-icons.md) for publisher marks. An unknown source gets its initial until a local icon is added. Only the compact wordmark, page headings and editorial titles use Newsreader.
+
+Press `/` to focus search. The content tabs filter immediately. Open **Filters** to narrow by topic, provider or language. Use **Select feeds** to build a custom OPML list. **Done** exits selection mode without discarding the list. **Clear** removes all selections.
+
 `src/directory-metadata.ts` separates content type, distribution method and language. Add aliases for product names or migrated URLs there. Related feeds favor companion products, then distribute exposure across curated topics. Add only links with an editorial connection.
 
-`site/search.js` searches locally, including subscription addresses. Only a public-looking HTTP(S) address can prefill the GitHub request link. Do not send raw search text to analytics. Selection stores slugs for the current tab only. Both browser exports and the static generator use `site/export.js` and the current catalog of available subscriptions.
+`site/search.js` searches locally, including subscription addresses. Only a public-looking HTTP(S) address can prefill the GitHub request link. Do not send raw search text to analytics. Selection stores only the mode and chosen slugs in the current tab. Both browser exports and the static generator use `site/export.js` and the current catalog of available subscriptions.
 
 For a production-style local preview run `SITE_URL=https://rss.funsites.app bun run site:build`. Copied addresses and OPML use that public origin while RSS links open local files. Without `SITE_URL`, exports and copied addresses use the repository’s raw feed URLs. Serve the build over HTTP so browser modules can load.
 

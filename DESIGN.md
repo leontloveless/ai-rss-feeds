@@ -1,9 +1,15 @@
-# Feed directory design
+# AI RSS Feeds
 
-Preserve the feel of a newspaper with a centered masthead, warm paper texture, serif headlines, sans-serif controls, fine rules and oxblood accents. Keep the editorial photograph secondary to the search field. Give keyboard users a direct path to search. Use native links, inputs, checkboxes, disclosure controls and visible focus. Do not rely on hover or color alone.
+## Direction contract
 
-Put search above the fold. The desktop front page links to topic collections, featured feeds and stories across different types of sources. A headline opens the article, and its byline opens the feed. On phones, place topics and the directory before the latest stories and featured feeds. While searching, prioritize results and a way to recover from an empty search.
+Readers arrive to find, compare and take away a subscription. Treat the site as a quiet editorial directory. Use Newsreader for the wordmark and headings, Inter for reading and controls, near-white warm paper, charcoal text and one red ink accent. The compact RSS mark and individual publisher icons should make the directory recognizable at a glance.
 
-Distinguish the content type from the feed provider. Give readers language, recency, posting frequency when known, and separate notices for a failed update and an unusually long publication gap. A source page shows its full address, provenance and latest entries. Keep the remaining entries in an expandable list, with related sources close to the preview.
+Keep navigation in a single header. Center the search input and topic shortcuts above the directory. On a laptop the first screen should show several complete feed rows. Give curated sources first position in the list. Put the latest stories after the list and link them from the header. Use light separators and real whitespace. Avoid heavy headline stacks and ornamental photography.
 
-Show the number of subscriptions in every export. A filtered download includes only matching feeds. A selection spans searches and topic pages within a tab and must be easy to inspect, remove or clear. Without JavaScript keep source links, topic pages, article previews, static OPML downloads and the subscription guide usable.
+## Interactions
+
+Keep feed addresses available without JavaScript. A source name opens details. Copy shows its own confirmation in place, and the adjacent arrow opens the feed. Reserve the width of these actions and let long names wrap independently. On narrow screens keep actions aligned and make the filter bar compact.
+
+Present content types as underlined tabs. Group topic, provider and language filters under Filters with a visible active count. Keep the default list free of checkboxes. Select feeds starts a separate selection mode. Let readers inspect, export and clear the selection across pages within a tab. Every OPML download must make its scope clear.
+
+Separate publication dates from check results. On details pages keep the subscription address, copy action and first entries near the top. Put technical details under an expandable heading. Keep the guide, previews, full feeds, static OPML and collection links usable without scripts.

@@ -52,6 +52,21 @@ test("the directory exposes available RSS and Atom feeds and hides paused subscr
     expect(catalog).not.toHaveProperty(paused.name);
     expect(catalog).not.toHaveProperty("paulgraham");
     expect(home(".filter-list").text()).not.toContain("Native RSS");
+    expect(home("#select-mode").attr("aria-pressed")).toBe("false");
+    expect(home(".pick:not([hidden])")).toHaveLength(0);
+    expect(home(".facets[open]")).toHaveLength(0);
+    expect(home(".feed-row .source-mark")).toHaveLength(home(".feed-row").length);
+    expect(home(".feed-row[data-slug='openai-com'] [data-copy]")).toHaveLength(0);
+    for (const el of home(".source-mark img").toArray()) {
+      const image = home(el).attr("src")!;
+      expect(image.startsWith("assets/marks/")).toBe(true);
+      expect(readFileSync(join(site, image)).length).toBeGreaterThan(0);
+    }
+    for (const el of home(".feed-row[data-feed]").toArray()) {
+      const row = home(el);
+      expect(row.find(".copy-button").attr("data-address")).toBe(row.attr("data-feed"));
+      expect(row.find(".rss-link").attr("aria-label")).toMatch(/^Open (RSS|Atom) for /);
+    }
     expect(home(".feed-row .pick input")).toHaveLength(opml("outline").length);
     const { filterDirectory } = await import(join(site, "search.js"));
     const rows = home(".feed-row").toArray().map(el => ({ dataset: home(el).data() }));

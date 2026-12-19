@@ -1,3 +1,4 @@
+import { icon } from "./icons.js";
 import { health } from "./feed-health.js";
 import { rawFeedUrl } from "./subscription.js";
 import { topics } from "./topics.js";
@@ -18,6 +19,7 @@ export interface Entry {
 
 export interface Source extends ReturnType<typeof directoryMetadata> {
   slug: string;
+  mark?: string;
   title: string;
   label: string;
   description: string;
@@ -95,17 +97,20 @@ export function timing(source: Source) {
   return { ...stats, latestLabel: renderDate(stats.latest) || period(month), cadence };
 }
 
-const paths = {
-  copy: '<rect x="8" y="8" width="12" height="13" rx="1.5"/><path d="M15 5V3H3v13h2"/>',
-  download: '<path d="M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5"/>',
-  search: '<circle cx="10" cy="10" r="7"/><path d="m15.5 15.5 6 6"/>',
-  external: '<path d="M6 18 18 6M6 6h12v12"/>',
-  arrow: '<path d="M3 12h17m-6-6 6 6-6 6"/>',
-  rss: '<circle cx="5" cy="19" r="2" stroke="none" fill="currentColor"/><path d="M3 11a10 10 0 0 1 10 10M3 4a17 17 0 0 1 17 17" stroke-width="3"/>',
-};
+function selectFilter(id: string, name: string, values: string[][]) {
+  return `<label><span>${name}</span>
+    <select id="${id}" aria-controls="feed-list">
+      <option value="">All ${name.toLowerCase()}</option>
+      ${values.map(([value, label]) => `<option value="${esc(value)}">${esc(label)}</option>`).join("")}
+    </select></label>`;
+}
 
-export function icon(name: keyof typeof paths) {
-  return `<svg class="icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">${paths[name]}</svg>`;
+
+export function mark(source: Source, prefix: string) {
+  const initial = Array.from(source.label)[0]?.toUpperCase() || "•";
+  return `<span class="source-mark" aria-hidden="true">
+    ${source.mark ? `<img src="${prefix}assets/marks/${esc(source.mark)}" width="36" height="36" alt="">` : esc(initial)}
+  </span>`;
 }
 
 export function rssActions(source: Source, prefix: string): string {
@@ -114,8 +119,10 @@ export function rssActions(source: Source, prefix: string): string {
   const title = esc(source.title);
   const format = feedFormat(source);
   return `<span class="rss-actions">
-    <a class="rss-link" href="${href}" aria-label="Open ${format} for ${title}">${format}</a>
-    <button class="copy-button" type="button" data-copy="${href}" data-address="${esc(source.address)}" aria-label="Copy ${format} for ${title}" hidden>${icon("copy")}<span>Copy</span></button>
+    <button class="copy-button" type="button" data-copy="${href}" data-address="${esc(source.address)}" aria-label="Copy ${format} for ${title}" hidden>
+      ${icon("copy")}${icon("check")}<span>Copy ${format}</span>
+    </button>
+    <a class="rss-link icon-link" href="${href}" aria-label="Open ${format} for ${title}" title="Open ${format} feed">${icon("external")}</a>
   </span>`;
 }
 
@@ -135,14 +142,16 @@ function row(source: Source, prefix: string) {
   const attrs = Object.entries(properties).filter(([, val]) => val)
     .map(([key, val]) => `data-${key}="${esc(val!)}"`).join(" ");
   const name = source.type === "Release" ? source.label : source.title;
-  const meta = [source.type, originLabel(source), source.language].join(" · ");
+  const domain = source.url && new URL(source.url).hostname.replace(/^www\./, "");
+  const context = source.provider === "GitHub" ? source.title : domain;
+  const meta = [context, originLabel(source), source.language !== "English" && source.language].filter(Boolean);
   return `<li class="feed-row" ${attrs}>
     ${hasFeed(source) ? `<label class="pick" hidden>
       <input type="checkbox" aria-label="Select ${esc(name)} for OPML" value="${source.slug}">
     </label>` : ""}
     <div class="feed-info">
-      <a class="feed-title" href="${prefix}${sourcePath(source.slug)}">${esc(name)}</a>
-      <p>${esc(meta)}</p>
+      <a class="feed-title" href="${prefix}${sourcePath(source.slug)}">${mark(source, prefix)}<span>${esc(name)}</span></a>
+      <p>${esc(meta.join(" · "))}</p>
     </div>
     <div class="recency">
       ${latestLabel ? `<span>Latest ${latestLabel}</span>` : "<span>Date unavailable</span>"}
@@ -152,20 +161,13 @@ function row(source: Source, prefix: string) {
   </li>`;
 }
 
-function selectFilter(id: string, name: string, values: string[][]) {
-  return `<label><span class="visually-hidden">${name}</span>
-    <select id="${id}" aria-controls="feed-list">
-      <option value="">All ${name.toLowerCase()}</option>
-      ${values.map(([value, label]) => `<option value="${esc(value)}">${esc(label)}</option>`).join("")}
-    </select></label>`;
-}
-
 export function searchBox() {
   return `<form id="feed-search" role="search" hidden>
     <label for="search" class="visually-hidden">Search feeds</label>
     ${icon("search")}
-    <input id="search" type="search" placeholder="Name, topic or URL" autocomplete="off" autocapitalize="none" spellcheck="false" aria-controls="feed-list">
-    <button class="button button-accent" type="submit">Search</button>
+    <input id="search" type="search" placeholder="Search name, topic or URL" autocomplete="off" autocapitalize="none" spellcheck="false" aria-controls="feed-list" aria-keyshortcuts="/">
+    <kbd aria-hidden="true">/</kbd>
+    <button type="button" id="clear-query" class="icon-link" aria-label="Clear search" hidden>${icon("close")}</button>
   </form>`;
 }
 
@@ -176,45 +178,61 @@ export function directory(sources: Source[], catalog: Source[], topic?: Topic) {
     Blog: "Blogs", News: "News", Release: "Releases", Video: "Video", Podcast: "Podcasts", Changelog: "Changelogs",
   };
   const types = ["", ...Object.keys(typeNames).filter(type => sources.some(source => source.type === type))];
-  const all = sources.length;
   const providerOptions = [...new Set(sources.map(source => source.provider))].sort().map(value => [value, value]);
   const languages = [...new Set(sources.flatMap(s => s.language.split(" & ")))].sort().map(value => [value, value]);
   const topicOptions = topics.filter(t => group(t, sources).length).map(t => [t.id, t.title]);
   const exportable = Object.fromEntries(catalog.filter(hasFeed).map(source => [source.slug, exportItem(source)]));
+  const facets = [
+    !topic && selectFilter("topic", "Topics", topicOptions),
+    providerOptions.length > 1 && selectFilter("provider", "Providers", providerOptions),
+    languages.length > 1 && selectFilter("language", "Languages", languages),
+  ].filter(Boolean).join("");
   return `<section class="directory" id="directory" aria-labelledby="directory-title">
     <div class="section-heading">
-      <h2 id="directory-title" tabindex="-1">${topic ? "Choose a feed" : "Feed directory"}</h2>
-      <span id="results" role="status">${all} feeds</span>
+      <div class="section-label">
+        <h2 id="directory-title" tabindex="-1">${topic ? "In this collection" : "Discover feeds"}</h2>
+        <span id="results" role="status">${sources.length} feeds</span>
+      </div>
       <div class="exports">
-        <a id="download-all" class="button button-outline" href="feeds.opml" download="${topic?.id ?? "feeds"}.opml">${icon("download")}Download ${topic ? "" : "all "}${active.length} feeds (OPML)</a>
+        <button class="button select-toggle" id="select-mode" aria-pressed="false" hidden>${icon("select")}<span>Select feeds</span></button>
+        <a id="download-all" class="button button-outline" href="feeds.opml" download="${topic?.id ?? "feeds"}.opml" title="Download all ${active.length} subscriptions">${icon("download")}Export OPML (${active.length})</a>
         <button id="download-results" class="button button-outline" hidden>${icon("download")}<span></span></button>
       </div>
     </div>
     <div class="directory-controls" hidden>
       <div class="filter-list" role="group" aria-label="Content type">
-        ${types.map(type => `<button type="button" class="filter" data-filter="${type}" aria-controls="feed-list" aria-pressed="${!type}">${typeNames[type] ?? "All feeds"}</button>`).join("")}
+        ${types.map(type => `<button type="button" class="filter" data-filter="${type}" aria-label="${typeNames[type] ?? "All feeds"}" aria-controls="feed-list" aria-pressed="${!type}">${typeNames[type] ?? "All"}</button>`).join("")}
       </div>
-      <div class="facets">
-        ${topic ? "" : selectFilter("topic", "Topics", topicOptions)}
-        ${providerOptions.length > 1 ? selectFilter("provider", "Providers", providerOptions) : ""}
-        ${languages.length > 1 ? selectFilter("language", "Languages", languages) : ""}
-        <button class="text-button" id="reset" hidden>Clear filters</button>
-      </div>
+      ${facets ? `<details class="facets" data-popover>
+        <summary>${icon("filter")}Filters<span id="filter-count" hidden></span></summary>
+        <div class="filter-panel popover">
+          ${facets}
+          <div><button class="text-button" id="reset-facets">Reset filters</button>
+          <button class="button button-accent" id="apply-facets">Done</button></div>
+        </div>
+      </details>` : ""}
+    </div>
+    <div class="active-filters" hidden>
+      <span id="scope-label"></span>
+      <button class="text-button" id="reset">Clear filters</button>
     </div>
     <div id="selection" hidden>
       <details>
-        <summary><span id="picked-count" aria-live="polite"></span> selected</summary>
+        <summary><span id="picked-count" aria-live="polite"></span> selected ${icon("down")}</summary>
         <ul id="picked-list"></ul>
       </details>
-      <button class="text-button" id="clear-selection">Clear selection</button>
-      <button id="download-selection" class="button button-accent">${icon("download")}<span>Download selected (OPML)</span></button>
+      <button class="text-button" id="clear-selection">Clear</button>
+      <button id="download-selection" class="button button-accent">${icon("download")}<span>Export selected</span></button>
     </div>
     <ul class="feed-list" id="feed-list">${sources.map(source => row(source, prefix)).join("\n")}</ul>
     <div id="no-results" class="empty-state" hidden>
       <h3>No matching feeds</h3>
-      <p>Try a shorter name, clear the filters, or request a new source.</p>
-      ${topic ? '<a class="back-link" href="../../#search">Search the full directory</a>' : ""}
-      <a class="button button-accent" id="request" href="${requestUrl}" data-event="feed_request" rel="noreferrer">Request a feed ${icon("external")}</a>
+      <p>Try another name, clear the filters, or request a new source.</p>
+      <div>
+        <button class="button button-outline" id="clear-all">Start over</button>
+        ${topic ? '<a class="back-link" href="../../#search">Search all feeds</a>' : ""}
+        <a class="button button-accent" id="request" href="${requestUrl}" data-event="feed_request" rel="noreferrer">Request a feed ${icon("external")}</a>
+      </div>
       <p>Requests are public and require a GitHub account. Review the URL before submitting.</p>
     </div>
     <script type="application/json" id="catalog">${JSON.stringify(exportable).replaceAll("<", "\\u003c")}</script>

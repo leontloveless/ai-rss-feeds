@@ -4,19 +4,65 @@ import { makeOpml } from "./export.js";
 const byId = id => document.getElementById(id);
 let noticeTimer;
 function notify(message) {
-  const status = byId("copy-status");
+  const status = byId("error-status");
   clearTimeout(noticeTimer);
   status.textContent = message;
   noticeTimer = setTimeout(() => { status.textContent = ""; }, 3500);
 }
 
+const menu = byId("nav-toggle");
+const nav = byId("main-nav");
+const popovers = [...document.querySelectorAll("[data-popover]")];
+function dismiss(panel, focus = false) {
+  panel.open = false;
+  if (focus) panel.querySelector("summary").focus();
+}
+
+menu.hidden = false;
+menu.addEventListener("click", () => {
+  menu.setAttribute("aria-expanded", String(menu.getAttribute("aria-expanded") !== "true"));
+});
+document.addEventListener("click", event => {
+  for (const panel of popovers) {
+    if (panel.open && (!panel.contains(event.target) || event.target.closest("a"))) dismiss(panel);
+  }
+  if (!menu.contains(event.target) && (!nav.contains(event.target) || event.target.closest("a"))) {
+    menu.setAttribute("aria-expanded", "false");
+  }
+});
+document.addEventListener("keydown", event => {
+  if (event.key !== "Escape") return;
+  const panel = popovers.find(item => item.open);
+  if (panel) dismiss(panel, true);
+  else if (menu.getAttribute("aria-expanded") === "true") {
+    menu.setAttribute("aria-expanded", "false");
+    menu.focus();
+  }
+});
+for (const panel of popovers) {
+  panel.addEventListener("focusout", event => {
+    if (event.relatedTarget && !panel.contains(event.relatedTarget)) dismiss(panel);
+  });
+}
+
 for (const button of document.querySelectorAll("[data-copy]")) {
+  let timeout;
+  const label = button.querySelector("span");
+  const original = label.textContent;
   button.hidden = false;
   button.addEventListener("click", async () => {
     try {
       await navigator.clipboard.writeText(button.dataset.address);
       window.trackFeedEvent?.("feed_copy");
-      notify("Feed address copied. Paste it into your reader.");
+      clearTimeout(timeout);
+      label.textContent = "Copied";
+      button.classList.add("copied");
+      byId("copy-status").textContent = "";
+      byId("copy-status").textContent = "Feed address copied.";
+      timeout = setTimeout(() => {
+        label.textContent = original;
+        button.classList.remove("copied");
+      }, 2200);
     } catch {
       notify("Copy unavailable. Open the feed and copy its address.");
     }
@@ -48,12 +94,28 @@ function enableSelection(rows, catalog) {
   const list = byId("picked-list");
   const boxes = rows.flatMap(row => [...row.querySelectorAll(".pick input")]);
   const selected = new Set();
+  const toggle = byId("select-mode");
+  const exportSelection = byId("download-selection");
+  let selecting = false;
+  toggle.hidden = false;
+  toggle.addEventListener("click", () => {
+    selecting = !selecting;
+    save();
+  });
   function render() {
-    for (const box of boxes) box.checked = selected.has(box.value);
-    panel.hidden = !selected.size;
-    if (!selected.size) panel.querySelector("details").open = false;
+    for (const box of boxes) {
+      box.parentElement.hidden = !selecting;
+      box.checked = selected.has(box.value);
+    }
+    toggle.setAttribute("aria-pressed", String(selecting));
+    toggle.querySelector("span").textContent = selecting ? "Done"
+      : selected.size ? `Select feeds (${selected.size})` : "Select feeds";
+    panel.hidden = !selecting;
+    if (!selecting || !selected.size) panel.querySelector("details").open = false;
+    byId("clear-selection").disabled = !selected.size;
+    exportSelection.disabled = !selected.size;
     byId("picked-count").textContent = selected.size;
-    byId("download-selection").querySelector("span").textContent = `Download ${selected.size} selected (OPML)`;
+    exportSelection.querySelector("span").textContent = `Export selected (${selected.size})`;
     list.replaceChildren();
     for (const slug of selected) {
       const item = document.createElement("li");
@@ -73,13 +135,17 @@ function enableSelection(rows, catalog) {
     }
   }
   function save() {
-    try { sessionStorage.setItem(key, JSON.stringify([...selected])); }
+    try {
+      sessionStorage.setItem(key, JSON.stringify([...selected]));
+      sessionStorage.setItem(key + ".mode", String(selecting));
+    }
     catch { notify("Storage is unavailable. Download your selection before leaving this page."); }
     render();
   }
   function restore() {
     try {
       const value = JSON.parse(sessionStorage.getItem(key) ?? "[]");
+      selecting = sessionStorage.getItem(key + ".mode") === "true";
       if (Array.isArray(value)) {
         selected.clear();
         for (const slug of value) if (typeof slug === "string" && Object.hasOwn(catalog, slug)) selected.add(slug);
@@ -88,7 +154,6 @@ function enableSelection(rows, catalog) {
     render();
   }
   for (const box of boxes) {
-    box.parentElement.hidden = false;
     box.addEventListener("change", () => {
       if (box.checked) selected.add(box.value);
       else selected.delete(box.value);
@@ -100,7 +165,7 @@ function enableSelection(rows, catalog) {
     save();
     byId("directory-title").focus();
   });
-  byId("download-selection").addEventListener("click", () => download([...selected].map(slug => catalog[slug]), "selected"));
+  exportSelection.addEventListener("click", () => download([...selected].map(slug => catalog[slug]), "selected"));
   window.addEventListener("pageshow", restore);
   restore();
 }
@@ -113,7 +178,8 @@ function enableDirectory() {
   const filters = [...document.querySelectorAll("[data-filter]")];
   const facets = [...document.querySelectorAll(".facets select")];
   const catalog = JSON.parse(byId("catalog").textContent);
-  const editorial = document.querySelector(".front-page");
+  const advanced = document.querySelector(".facets");
+  const updates = byId("updates");
   const topicUpdates = document.querySelector(".topic-updates");
   const request = byId("request");
   const requestBase = request.href;
@@ -140,15 +206,25 @@ function enableDirectory() {
       if (list.children[index] !== row) list.insertBefore(row, list.children[index]);
     });
     matches = visible.map(row => catalog[row.dataset.slug]).filter(Boolean);
-    if (editorial) editorial.hidden = Boolean(query);
+    byId("clear-query").hidden = !input.value;
+    form.querySelector("kbd").hidden = Boolean(input.value);
+    if (updates) updates.hidden = active;
+    if (advanced) {
+      const applied = facets.filter(select => select.value);
+      const counter = byId("filter-count");
+      counter.textContent = applied.length;
+      counter.hidden = !applied.length;
+      byId("reset-facets").disabled = !applied.length;
+      byId("scope-label").textContent = applied.map(select => select.selectedOptions[0].textContent).join(" · ");
+    }
     if (topicUpdates) topicUpdates.hidden = active;
     const found = visible.length;
     results.textContent = `${found} ${found === 1 ? "feed" : "feeds"}`;
-    clear.hidden = !active;
+    clear.parentElement.hidden = !facets.some(select => select.value);
     empty.hidden = found > 0;
     allExport.hidden = active;
     resultExport.hidden = !active || !matches.length;
-    resultExport.querySelector("span").textContent = `Download ${matches.length} ${matches.length === 1 ? "result" : "results"} (OPML)`;
+    resultExport.querySelector("span").textContent = `Export OPML (${matches.length})`;
     request.href = !found ? requestUrlFor(query, requestBase) : requestBase;
     for (const button of filters) button.setAttribute("aria-pressed", String(button.dataset.filter === type));
     clearTimeout(noMatchTimer);
@@ -158,12 +234,15 @@ function enableDirectory() {
   }
   function reset() {
     input.value = "";
+    type = "";
+    resetFacets();
+  }
+  function resetFacets() {
     if (topic && byId("topic")) {
       const url = new URL(location.href);
       url.searchParams.delete("topic");
       history.replaceState(history.state, "", url);
     }
-    type = "";
     for (const select of facets) select.value = "";
     update();
   }
@@ -182,11 +261,29 @@ function enableDirectory() {
     byId("directory").scrollIntoView({ block: "start" });
   });
   resultExport.addEventListener("click", () => download(matches, "results"));
-  clear.addEventListener("click", () => {
+  byId("clear-query").addEventListener("click", () => {
+    input.value = "";
+    update();
+    input.focus();
+  });
+  byId("clear-all").addEventListener("click", () => {
     reset();
     input.focus();
   });
-  document.querySelector('a[href="#topics"]')?.addEventListener("click", reset);
+  clear.addEventListener("click", () => {
+    resetFacets();
+    advanced?.querySelector("summary").focus();
+  });
+  byId("reset-facets")?.addEventListener("click", resetFacets);
+  byId("apply-facets")?.addEventListener("click", () => dismiss(advanced, true));
+  document.addEventListener("keydown", event => {
+    if (event.key !== "/" || event.metaKey || event.ctrlKey || event.altKey ||
+        event.target.closest("input, select, textarea, [contenteditable]")) return;
+    event.preventDefault();
+    input.focus();
+    input.select();
+  });
+  document.querySelector('a[href="#updates"]')?.addEventListener("click", reset);
   window.addEventListener("pageshow", update);
   enableSelection(rows, catalog);
   update();
