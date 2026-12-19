@@ -1,7 +1,15 @@
-# Feed directory design
+# AI RSS Feeds
 
-Readers can start from a curated topic or search the full directory. Topic links open a static collection with its own OPML export, related sources and recent stories. The directory shows the source name and type alongside the RSS address. Source pages show the full subscription address and distinguish publisher feeds, hosted mirrors, generated feeds and GitHub releases. Separate the date of the latest dated item from the last successful check. Give visitors a link to the original website when a homepage is known.
+## Direction contract
 
-Use warm newsprint, system serif headings, system sans-serif body text, and oxblood for the primary action. Give the masthead a centered name and subtitle. Reserve space in the upper right for the date of the latest successful feed check, which the browser formats in the visitor's local time zone. Open the full directory from the lead story and place the feed request link in the site footer. The masthead sits above a three-column front page, with topics on the left, the editorial-pages photo and headline in the center, and recent releases on the right. Distinguish the warm topic index with compact sans-serif labels. Give release headlines a dark section banner and a date before each story. Use plain text labels for navigation and feed actions, with color, weight, or button styling to mark actions. Keep open and copy actions visible without hover, and communicate feed status in text.
+Readers arrive to find, compare and take away a subscription. Treat the site as a quiet editorial directory. Use Newsreader for the wordmark and headings, Inter for reading and controls, near-white warm paper, charcoal text and one red ink accent. The compact RSS mark and individual publisher icons should make the directory recognizable at a glance.
 
-The front page keeps its three columns in compact desktop windows. It flows from the lead to topics and releases on phones. Topic previews show two feeds per group, and each topic heading opens its full list. The directory puts search and OPML next to the results and filters. Titles may wrap, and the page uses no animated transitions. Use native links, search, and buttons with visible focus. The full directory, source pages, RSS files, and OPML export remain available when JavaScript is unavailable.
+Keep navigation in a single header. Center the search input and topic shortcuts above the directory. On a laptop the first screen should show several complete feed rows. Give curated sources first position in the list. Put the latest stories after the list and link them from the header. Use light separators and real whitespace. Avoid heavy headline stacks and ornamental photography.
+
+## Interactions
+
+Keep feed addresses available without JavaScript. A source name opens details. Copy shows its own confirmation in place, and the adjacent arrow opens the feed. Reserve the width of these actions and let long names wrap independently. On narrow screens keep actions aligned and make the filter bar compact.
+
+Present content types as underlined tabs. Group topic, provider and language filters under Filters with a visible active count. Keep the default list free of checkboxes. Select feeds starts a separate selection mode. Let readers inspect, export and clear the selection across pages within a tab. Every OPML download must make its scope clear.
+
+Separate publication dates from check results. On details pages keep the subscription address, copy action and first entries near the top. Put technical details under an expandable heading. Keep the guide, previews, full feeds, static OPML and collection links usable without scripts.

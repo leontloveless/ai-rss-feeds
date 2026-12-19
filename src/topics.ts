@@ -1,4 +1,4 @@
-// Keep the first two sources in each group as its front-page examples.
+// Group order sets the editorial rotation for related feeds.
 export const topics: { id: string; title: string; intro: string; feeds: Record<string, string> }[] = [
   {
     id: "ai-research",
