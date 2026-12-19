@@ -60,6 +60,16 @@ jobs:
           REVISION: ${{ steps.revision.outputs.sha }}
         run: |
           bun install --frozen-lockfile
+          # Clean runners have no local build history. Reuse the last published
+          # page dates and fingerprints, including on feed-only deployments.
+          previous="$RUNNER_TEMP/previous-sitemap.xml"
+          code=$(curl -sS --retry 2 --max-time 15 --max-filesize 5242880 -o "$previous" \
+            -w '%{http_code}' "$SITE_URL/sitemap.xml?baseline=$REVISION")
+          case "$code" in
+            200) export PREVIOUS_SITEMAP="$previous" ;;
+            404) echo "No previous sitemap on this site." ;;
+            *) echo "::error::Previous sitemap returned HTTP $code"; exit 1 ;;
+          esac
           bun run site:build
           printf '%s\n' "$REVISION" > dist/site/revision.txt
           npm exec --yes --package=cf@1.1.0 -- cf deploy ./dist/site --dry-run

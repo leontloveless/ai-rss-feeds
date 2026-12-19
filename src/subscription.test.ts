@@ -22,7 +22,7 @@ test("the directory exposes available RSS and Atom feeds and hides paused subscr
     writeFileSync(configPath, JSON.stringify(paused));
     const run = Bun.spawnSync([process.execPath, "src/build-site.ts"], {
       cwd: fixture,
-      env: { ...process.env, SITE_URL: "https://rss.funsites.app" },
+      env: { ...process.env, SITE_URL: "https://rss.funsites.app", PREVIOUS_SITEMAP: "" },
       stdout: "pipe", stderr: "pipe",
     });
     if (run.exitCode !== 0) throw new Error(run.stderr.toString());
@@ -93,6 +93,7 @@ test("the directory exposes available RSS and Atom feeds and hides paused subscr
     }
     const map = load(readFileSync(join(site, "sitemap.xml"), "utf8"), { xml: true });
     const urls = map("loc").toArray().map(el => map(el).text());
+    expect(map("url > lastmod").length).toBe(urls.length);
     expect(urls).not.toContain("https://rss.funsites.app/sources/openai-com/");
     expect(urls).not.toContain("https://rss.funsites.app/sources/share-google/");
     expect(new Set(urls).size).toBe(urls.length);
@@ -117,6 +118,10 @@ test("the directory exposes available RSS and Atom feeds and hides paused subscr
         const address = page(".address").text();
         expect(address).toBe(new URL(page(".rss-link").attr("href")!, url).href);
         expect(page("[data-copy]").attr("data-copy")).toBe(page(".rss-link").attr("href"));
+        expect(page(".address-title").text()).toMatch(/^(RSS|Atom) feed URL$/);
+        expect(page(".check-note").text()).toContain("hourly");
+        expect(page(".check-note").text()).toContain("Follow Sources");
+        expect(page(".check-note a[href='../../how-to-subscribe/#import']")).toHaveLength(1);
         if (path.includes("claude-code-releases")) {
           expect(page("h1").text()).toBe("Claude Code Releases");
           expect(page(".entries > ul > li").length).toBeLessThanOrEqual(5);

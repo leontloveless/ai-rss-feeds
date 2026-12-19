@@ -38,6 +38,12 @@ With `SITE_URL` set, the build also writes canonical links, an XML sitemap, and 
 
 ## Discovery and measurement
 
+Edit source-specific headings and summaries in [source-copy.ts](../src/source-copy.ts). Keep publisher titles and feed addresses intact for search and OPML export. The detail page uses the configured provider, media type and release policy to explain who supplies the feed. The publication interval is a median over observed dates. The hourly schedule describes our checks.
+
+The deployment workflow downloads the previously published sitemap before building. [sitemap.ts](../src/sitemap.ts) compares the title, description, main text and link destinations for each canonical URL. XML comments carry only the content fingerprints. An unchanged page keeps its previous UTC `lastmod` date. New pages and the first deployment with fingerprints start on the build date. Check counters, timestamps, warning text and styles are excluded. A 404 starts a new baseline. Other download errors fail the deployment before traffic changes. Local builds reuse `dist/site/sitemap.xml` when available. To test against a specific previous release, set `PREVIOUS_SITEMAP` to a saved copy outside the output directory.
+
+After a significant expansion, compare the live sitemap with the last read in the `sc-domain:rss.funsites.app` Search Console property and the `https://rss.funsites.app/` Bing property. Record submission, download, index status and citations separately. The priority sample is the homepage, the five topic pages, the subscription guide, OpenAI News, Claude Code Releases and Monzo Blog. Review discovery after 14 days and search performance after 28 complete days. Avoid repeated submissions for unchanged pages.
+
 The dedicated AI RSS Feeds GA4 property receives page views only from the production origin. The tag honors Do Not Track and Global Privacy Control. It removes URL queries and fragments, clears the referrer and assigns known search engines, AI services and GitHub a fixed source and medium. Unknown or missing referrals cannot be attributed. The tag sends no search text or clipboard content.
 
 Compare equivalent 28-day windows after deployment. Check the submitted sitemap and inspect the homepage, topics and individual feeds separately in Search Console. Count indexed pages using URL Inspection. Compare impressions and clicks by landing page. Record any missing data separately from zero counts.

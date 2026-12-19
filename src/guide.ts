@@ -16,9 +16,10 @@ export function guide() {
         <li>In <a href="https://help.feedly.com/article/768-follow-sources-in-feedly">Feedly</a>, open <strong>Follow Sources</strong>. In <a href="https://www.inoreader.com/help/basic/feeds-sources/how-do-i-add-a-feed">Inoreader</a>, choose <strong>Add feed</strong>. Paste the address, check the preview and select <strong>Follow</strong>.</li>
       </ol>
     </section>
-    <section>
+    <section id="import">
       <h2>Import several feeds with OPML</h2>
       <p>An OPML file is a list of subscription addresses. The file contains the feeds you chose at download time. Your reader then checks each one for new posts.</p>
+      <p>For example, download the <a href="../topics/ai-research/feeds.opml" download="ai-research.opml">AI research OPML file</a> to follow the collection in one import.</p>
       <ol>
         <li>Start with a <a href="../#topics">topic collection</a>, like <a href="../topics/ai-research/">AI research</a>, or filter the directory. The OPML export button shows how many feeds the file includes.</li>
         <li>Choose <strong>Select feeds</strong> to build a custom list. Check individual feeds or use <strong>Select all</strong> for the current results. Your list stays in this tab across searches and collections.</li>
