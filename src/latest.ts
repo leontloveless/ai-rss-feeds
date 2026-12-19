@@ -28,7 +28,7 @@ export function newestBySource(sources: Source[]): Story[] {
 }
 
 function story({ entry, source }: Story, prefix: string, groups: string[], visible: boolean, firstOfDay: boolean) {
-  const publisher = memberships(source.slug)[0]?.feeds[source.slug] ?? source.label;
+  const publisher = source.label;
   const version = source.type === "Release"
     ? entry.title.toLowerCase().startsWith(source.label.toLowerCase() + " ")
       ? entry.title.slice(source.label.length + 1) : entry.title

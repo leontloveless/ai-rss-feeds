@@ -8,8 +8,8 @@ Keep navigation in a single header with Latest first. On wide screens, align thr
 
 ## Interactions
 
-Keep feed addresses available without JavaScript. A source name opens details. Copy shows its own confirmation in place, and the adjacent arrow opens the feed. Reserve the width of these actions and let long names wrap independently. On narrow screens keep actions aligned and make the filter bar compact.
+Keep feed addresses available without JavaScript. Use the same short source name in the directory, timeline, selection and related feeds. The source icon, name and metadata form one link to details. Label the copy action with the feed format when space permits. Confirm a copy in place. The adjacent arrow opens the feed. Reserve the width of these actions and let long names wrap independently.
 
-Present content types as underlined tabs. Group topic, provider and language filters under Filters with a visible active count. Keep the default list free of checkboxes. Select feeds starts a separate selection mode. Let readers inspect, export and clear the selection across pages within a tab. Every OPML download must make its scope clear.
+Present content types as underlined tabs. Group topic, provider and language filters under Filters. Show the active count and let readers remove individual filters. Keep the default list free of checkboxes. Select feeds starts a separate selection mode. Keep its toolbar compact and let readers review the list without moving the rows below it. Distinguish the current results from the full selection across pages.
 
 Separate publication dates from check results. On details pages keep the subscription address, copy action and first entries near the top. Put technical details under an expandable heading. Keep the guide, previews, full feeds, static OPML and collection links usable without scripts.

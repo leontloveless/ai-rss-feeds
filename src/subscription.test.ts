@@ -64,6 +64,11 @@ test("the directory exposes available RSS and Atom feeds and hides paused subscr
     }
     for (const el of home(".feed-row[data-feed]").toArray()) {
       const row = home(el);
+      const slug = row.attr("data-slug")!;
+      const name = row.find(".feed-title").text();
+      expect(name).toBe(catalog[slug].label);
+      expect(row.find(".feed-info").attr("href")).toBe(`sources/${slug}/`);
+      expect(row.find(".copy-button").attr("aria-label")).toEndWith(` for ${name}`);
       expect(row.find(".copy-button").attr("data-address")).toBe(row.attr("data-feed"));
       expect(row.find(".rss-link").attr("aria-label")).toMatch(/^Open (RSS|Atom) for /);
     }
@@ -74,7 +79,9 @@ test("the directory exposes available RSS and Atom feeds and hides paused subscr
     expect(releases.length).toBeGreaterThan(1);
     const selected = filterDirectory(rows, "Claude Code RSS", { type: "Release" });
     expect(selected).toHaveLength(1);
+    expect(catalog[selected[0].dataset.slug].label).toBe("Claude Code");
     const result = load(makeOpml([catalog[selected[0].dataset.slug]]), { xml: true });
+    expect(result("outline").attr("title")).toBe("anthropics/claude-code");
     expect(result("outline").attr("xmlUrl")).toBe("https://rss.funsites.app/feeds/claude-code-releases.xml");
     expect(filterDirectory(rows, "K8s", { provider: "Publisher" })).toHaveLength(0);
     expect(filterDirectory(rows, "", { topic: "ai-research", provider: "GitHub" })).toHaveLength(0);
@@ -101,6 +108,8 @@ test("the directory exposes available RSS and Atom feeds and hides paused subscr
         expect(page(".feed-row").length).toBeGreaterThan(0);
         expect(JSON.parse(page("#catalog").text())).toEqual(catalog);
         expect(list("outline")).toHaveLength(page(".feed-row").length);
+        const count = home(`#topics a[href="${path.slice(1)}"] .topic-count`).text();
+        expect(Number.parseInt(count, 10)).toBe(list("outline").length);
         expect(list(`outline[xmlUrl="${paused.url}"]`)).toHaveLength(0);
         expect(page(".feed-row").text()).not.toContain("OpenAI News");
       }

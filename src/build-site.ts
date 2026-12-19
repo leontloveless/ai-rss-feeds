@@ -52,7 +52,7 @@ async function loadSource(config: FeedConfig, base?: URL): Promise<Source> {
   const source: Source = {
     ...directoryMetadata(config),
     mark: marks.get(catalogSlug(slug)),
-    slug, title: feed.title, label: feed.title, description: feed.description,
+    slug, title: feed.title, label: memberships(slug)[0]?.feeds[slug] ?? feed.title, description: feed.description,
     url: subscription.sourceUrl, paused: subscription.paused, rss: subscription.href,
     address: new URL(subscription.href, base ?? rawFeeds).href,
     entries: [], snapshot: loadSnapshot(slug),
@@ -69,7 +69,7 @@ async function loadSource(config: FeedConfig, base?: URL): Promise<Source> {
     const { owner, repo, includePrerelease } = config.githubReleasesExtraction;
     source.prereleases = includePrerelease ?? false;
     source.title = `${owner}/${repo}`;
-    source.label = memberships(slug)[0]?.feeds[slug] || feed.title.replace(/\s+releases$/i, "").replaceAll("-", " ") || repo;
+    source.label = source.label.replace(/\s+releases$/i, "") || repo;
   }
 
   const xmlPath = join(root, source.rss);
@@ -129,10 +129,10 @@ function page(
         <details data-popover class="nav-topics">
           <summary>Topics ${icon("down")}</summary>
           <div class="popover">
-            ${topics.map(topic => `<a href="${prefix}${topicPath(topic.id)}">${topicIcon(topic.id)}${esc(topic.title)}</a>`).join("")}
+            ${topics.map(topic => topicLink(topic, prefix)).join("")}
           </div>
         </details>
-        <a href="${prefix}how-to-subscribe/">How to subscribe</a>
+        <a href="${prefix}how-to-subscribe/"${prefix === "../" ? ' aria-current="page"' : ""}>How to subscribe</a>
         <a class="button button-outline request" href="${requestUrl}" data-event="feed_request">${icon("plus")} Request a feed</a>
       </nav>
     </div>
@@ -152,16 +152,24 @@ function page(
 </html>\n`;
 }
 
+function topicLink(topic: Topic, prefix: string, count?: number) {
+  const total = count ? `<span class="topic-count">${count}<span class="visually-hidden"> ${count === 1 ? "feed" : "feeds"}</span></span>` : "";
+  return `<a href="${prefix}${topicPath(topic.id)}">${topicIcon(topic.id)}${esc(topic.title)}${total}</a>`;
+}
+
 function topicLinks(sources: Source[], prefix = "", current?: Topic) {
-  return topics.filter(topic => topic !== current && group(topic, sources).length)
-    .map(topic => `<a href="${prefix}${topicPath(topic.id)}">${topicIcon(topic.id)}${esc(topic.title)}</a>`).join("");
+  return topics.map(topic => {
+    const count = group(topic, sources).length;
+    if (topic === current || !count) return "";
+    return topicLink(topic, prefix, current ? undefined : count);
+  }).join("");
 }
 
 function home(sources: Source[], canonical?: URL): string {
   const edition = sources.filter(hasFeed).map(s => isoDate(s.snapshot?.lastSuccess)).filter(Boolean).sort().at(-1);
   const featured = ["openai-com", "anthropic", "claude-code-releases", "deepmind-blog", "huggingface-co", "cursor-blog"];
   const rank = (s: Source) => hasFeed(s) && featured.includes(s.slug) ? featured.indexOf(s.slug) : featured.length;
-  const ordered = [...sources].sort((a, b) => rank(a) - rank(b));
+  const ordered = [...sources].sort((a, b) => rank(a) - rank(b) || a.label.localeCompare(b.label, "en"));
   return page("AI RSS Feeds — RSS directory for AI labs, blogs and GitHub releases",
     "Find a publisher’s RSS or Atom address, subscribe to websites without built-in RSS, and export a custom list of AI and developer feeds as OPML.", "", `
   <main class="shell home" id="main">
@@ -192,7 +200,7 @@ function entryRow(entry: Entry) {
 
 function topicPage(topic: Topic, sources: Source[], canonical?: URL): string {
   const prefix = "../../";
-  const members = group(topic, sources);
+  const members = group(topic, sources).sort((a, b) => a.label.localeCompare(b.label, "en"));
   const name = topic.id === "open-source" ? "Open source GitHub releases" : topic.title;
   const delayed = members.filter(source => timing(source).delayed).map(source => esc(topic.feeds[source.slug] || source.label));
   return page(`${name} RSS feeds and OPML — AI RSS Feeds`, topic.intro, prefix, `
@@ -217,7 +225,8 @@ function sourcePage(source: Source, related: Source[], base?: URL): string {
   const href = esc(rssLink(source, prefix));
   const available = hasFeed(source);
   const format = feedFormat(source);
-  const subject = source.provider === "GitHub" ? `${source.label} Releases` : source.title;
+  const heading = source.provider === "GitHub" ? `${source.label} Releases` : source.label;
+  const subject = source.provider === "GitHub" ? heading : source.title;
   const title = available ? `${subject} ${format} Feed — AI RSS Feeds` : `${subject} — AI RSS Feeds`;
   const summary = available ? `Subscribe to ${subject} via ${format}. ${source.description}`.trim() : source.description;
   const canonicalSlug = catalogSlug(source.slug);
@@ -246,7 +255,7 @@ function sourcePage(source: Source, related: Source[], base?: URL): string {
       <a href="${prefix}#directory">${icon("back")} All feeds</a>${breadcrumbs}
     </nav>
     <section class="source-header" aria-labelledby="source-title">
-      <div class="source-heading">${mark(source, prefix)}<h1 id="source-title">${esc(subject)}</h1></div>
+      <div class="source-heading">${mark(source, prefix)}<h1 id="source-title">${esc(heading)}</h1></div>
       ${source.description ? `<p class="source-description">${esc(source.description)}</p>` : ""}
       ${source.paused ? '<p class="warning">Subscriptions paused while this feed’s identity is checked.</p>' : ""}
       ${delayed ? '<p class="warning">Latest check failed. Any entries below are from the last successful check.</p>' : ""}
@@ -267,9 +276,10 @@ function sourcePage(source: Source, related: Source[], base?: URL): string {
       <div><dt>Last successful check</dt><dd>${checkTime || "Pending"}</dd></div>
     </dl>
     <details class="check-note">
-      <summary>Feed history and checks</summary>
+      <summary>Feed history and checks ${icon("down")}</summary>
       ${cadence ? `<p>${cadence} between dated entries (median).</p>` : ""}
-      ${total ? `<p>${passed} of ${total} checks passed since ${renderDate(isoDate(since))}.</p>` : ""}
+      ${total === 1 ? `<p>The check on ${renderDate(isoDate(since))} ${passed ? "passed" : "failed"}.</p>`
+        : total ? `<p>${passed} of ${total} checks passed since ${renderDate(isoDate(since))}.</p>` : ""}
       <p>Checks are scheduled hourly and can run late. A passing check confirms the feed could be read. Publishers set their own posting schedules.</p>
     </details>
     <div class="reading-grid">
@@ -278,7 +288,7 @@ function sourcePage(source: Source, related: Source[], base?: URL): string {
         ${preview.length ? `<ul>${preview.map(entryRow).join("\n")}</ul>`
           : `<p>${source.provider === "Publisher" ? "Open the publisher’s feed for the latest entries." : "There are no entries available in this feed yet."}</p>`}
         ${more.length ? `<details class="more-entries">
-          <summary><span>Show all ${source.entries.length} entries</span><span>Show fewer entries</span></summary>
+          <summary><span>Show all ${source.entries.length} entries</span><span>Show fewer entries</span>${icon("down")}</summary>
           <ul>${more.map(entryRow).join("\n")}</ul>
         </details>` : ""}
       </section>

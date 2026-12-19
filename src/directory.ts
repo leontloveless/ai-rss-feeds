@@ -60,9 +60,12 @@ export function feedFormat(source: Source) {
   return source.mediaType === "application/atom+xml" ? "Atom" : "RSS";
 }
 
-export function originLabel(source: Source) {
+export function originLabel(source: Source, showPlatform = true) {
   if (source.provider === "Publisher") return "Publisher " + feedFormat(source);
-  if (source.provider === "GitHub") return source.prereleases ? "GitHub · Includes prereleases" : "GitHub · Stable only";
+  if (source.provider === "GitHub") {
+    const policy = source.prereleases ? "Includes prereleases" : "Stable only";
+    return showPlatform ? `GitHub · ${policy}` : policy;
+  }
   return source.upstream ? "RSS mirror" : "Generated";
 }
 
@@ -116,7 +119,7 @@ export function mark(source: Source, prefix: string) {
 export function rssActions(source: Source, prefix: string): string {
   if (!hasFeed(source)) return "";
   const href = esc(rssLink(source, prefix));
-  const title = esc(source.title);
+  const title = esc(source.label);
   const format = feedFormat(source);
   return `<span class="rss-actions">
     <button class="copy-button" type="button" data-copy="${href}" data-address="${esc(source.address)}" title="Copy ${format} address" aria-label="Copy ${format} for ${title}" hidden>
@@ -127,7 +130,7 @@ export function rssActions(source: Source, prefix: string): string {
 }
 
 function row(source: Source, prefix: string) {
-  const { delayed, quiet, latestLabel, cadence } = timing(source);
+  const { delayed, quiet, latestLabel } = timing(source);
   const groups = memberships(source.slug);
   const warning = source.paused ? "Subscriptions paused" : !hasFeed(source) ? "Unavailable"
     : delayed ? "Update delayed" : quiet ? "No recent entries" : "";
@@ -141,21 +144,22 @@ function row(source: Source, prefix: string) {
   };
   const attrs = Object.entries(properties).filter(([, val]) => val)
     .map(([key, val]) => `data-${key}="${esc(val!)}"`).join(" ");
-  const name = source.type === "Release" ? source.label : source.title;
+  const name = source.label;
   const domain = source.url && new URL(source.url).hostname.replace(/^www\./, "");
   const context = source.provider === "GitHub" ? source.title : domain;
-  const meta = [context, originLabel(source), source.language !== "English" && source.language].filter(Boolean);
+  const meta = [context, originLabel(source, false), source.language !== "English" && source.language].filter(Boolean);
   return `<li class="feed-row" ${attrs}>
     ${hasFeed(source) ? `<label class="pick" hidden>
       <input type="checkbox" aria-label="Select ${esc(name)} for OPML" value="${source.slug}">
     </label>` : ""}
-    <div class="feed-info">
-      <a class="feed-title" href="${prefix}${sourcePath(source.slug)}">${mark(source, prefix)}<span>${esc(name)}</span></a>
-      <p>${esc(meta.join(" · "))}</p>
-    </div>
+    <a class="feed-info" href="${prefix}${sourcePath(source.slug)}" aria-label="${esc(name)}" aria-describedby="info-${source.slug}">
+      ${mark(source, prefix)}
+      <span class="feed-title">${esc(name)}</span>
+      <span class="feed-meta" id="info-${source.slug}">${esc(meta.join(" · "))}</span>
+    </a>
     <div class="recency">
-      ${latestLabel ? `<span>Latest ${latestLabel}</span>` : "<span>Date unavailable</span>"}
-      ${warning ? `<span class="warning">${warning}</span>` : cadence ? `<span>${cadence} between posts</span>` : ""}
+      ${latestLabel ? `<span title="Latest entry"><span class="date-label">Latest </span>${latestLabel}</span>` : "<span>Date unavailable</span>"}
+      ${warning ? `<span class="warning">${warning}</span>` : ""}
     </div>
     ${rssActions(source, prefix)}
   </li>`;
@@ -181,12 +185,13 @@ export function directory(sources: Source[], catalog: Source[], topic?: Topic) {
   const providerOptions = [...new Set(sources.map(source => source.provider))].sort().map(value => [value, value]);
   const languages = [...new Set(sources.flatMap(s => s.language.split(" & ")))].sort().map(value => [value, value]);
   const topicOptions = topics.filter(t => group(t, sources).length).map(t => [t.id, t.title]);
-  const exportable = Object.fromEntries(catalog.filter(hasFeed).map(source => [source.slug, exportItem(source)]));
+  const exportable = Object.fromEntries(catalog.filter(hasFeed).map(source =>
+    [source.slug, { ...exportItem(source), label: source.label }]));
   const facets = [
-    !topic && selectFilter("topic", "Topics", topicOptions),
-    providerOptions.length > 1 && selectFilter("provider", "Providers", providerOptions),
-    languages.length > 1 && selectFilter("language", "Languages", languages),
-  ].filter(Boolean).join("");
+    { id: "topic", label: "Topics", options: topicOptions, enabled: !topic && topicOptions.length > 0 },
+    { id: "provider", label: "Providers", options: providerOptions, enabled: providerOptions.length > 1 },
+    { id: "language", label: "Languages", options: languages, enabled: languages.length > 1 },
+  ].filter(facet => facet.enabled);
   return `<section class="directory" id="directory" aria-labelledby="directory-title">
     <div class="section-heading">
       <div class="section-label">
@@ -203,25 +208,32 @@ export function directory(sources: Source[], catalog: Source[], topic?: Topic) {
       <div class="filter-list" role="group" aria-label="Content type">
         ${types.map(type => `<button type="button" class="filter" data-filter="${type}" aria-label="${typeNames[type] ?? "All feeds"}" aria-controls="feed-list" aria-pressed="${!type}">${typeNames[type] ?? "All"}</button>`).join("")}
       </div>
-      ${facets ? `<details class="facets" data-popover>
-        <summary>${icon("filter")}Filters<span id="filter-count" hidden></span></summary>
+      ${facets.length ? `<details class="facets" data-popover>
+        <summary>${icon("filter")}<span class="filter-name">Filters</span><span id="filter-count" hidden></span></summary>
         <div class="filter-panel popover">
-          ${facets}
+          ${facets.map(({ id, label, options }) => selectFilter(id, label, options)).join("")}
           <div><button class="text-button" id="reset-facets">Reset filters</button>
           <button class="button button-accent" id="apply-facets">Done</button></div>
         </div>
       </details>` : ""}
     </div>
     <div class="active-filters" hidden>
-      <span id="scope-label"></span>
+      ${facets.map(({ id }) => `<button class="applied-filter" id="remove-${id}" hidden><span></span>${icon("close")}</button>`).join("")}
       <button class="text-button" id="reset">Clear filters</button>
     </div>
     <div id="selection" hidden>
-      <details>
-        <summary><span id="picked-count" aria-live="polite"></span> selected ${icon("down")}</summary>
-        <ul id="picked-list"></ul>
+      <label class="pick-all" title="Select all matching feeds">
+        <input type="checkbox" id="pick-all" aria-label="Select all matching feeds">
+        <span>Select all</span><span class="pick-short" aria-hidden="true">All</span>
+      </label>
+      <details data-popover hidden>
+        <summary><span id="picked-count" aria-live="polite"></span> ${icon("down")}</summary>
+        <div class="popover">
+          <p id="outside-results" hidden></p>
+          <ul id="picked-list"></ul>
+          <button class="text-button" id="clear-selection">Clear selection</button>
+        </div>
       </details>
-      <button class="text-button" id="clear-selection">Clear</button>
       <button id="download-selection" class="button button-accent">${icon("download")}<span>Export selected</span></button>
     </div>
     <ul class="feed-list" id="feed-list">${sources.map(source => row(source, prefix)).join("\n")}</ul>

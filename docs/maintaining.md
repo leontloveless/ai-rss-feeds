@@ -16,7 +16,11 @@ The Latest timeline groups dated entries by UTC day. Its initial group headings 
 
 The site self-hosts Newsreader 5.3.1 and Inter 5.3.2 variable WOFF2 subsets from Fontsource. The font licenses ship next to the files. See [Source icons](source-icons.md) for publisher marks. An unknown source gets its initial until a local icon is added. Only the compact wordmark, page headings and editorial titles use Newsreader.
 
-Press `/` to focus search. The content tabs filter immediately. Open **Filters** to narrow by topic, provider or language. Use **Select feeds** to build a custom OPML list. **Done** exits selection mode without discarding the list. **Clear** removes all selections.
+Press `/` to focus search. In the search field, press Escape to clear the query. The content tabs filter immediately. Open **Filters** to narrow by topic, provider or language. Each active filter can be removed independently. Returning to **Latest** clears the search query and keeps the filters.
+
+**Select feeds** starts a custom OPML list. **Select all** and **Deselect all** affect only matching, available feeds on the current page. Open the selected count to review all choices, remove a feed or use **Clear selection**. **Export selected** includes the whole list. **Done** exits selection mode and keeps the list for this tab.
+
+The first matching collection in `src/topics.ts` supplies the short display name. The source title remains searchable and supplies the OPML title. Topic counts include only available subscriptions and match each collection’s OPML.
 
 `src/directory-metadata.ts` separates content type, distribution method and language. Add aliases for product names or migrated URLs there. Related feeds favor companion products, then distribute exposure across curated topics. Add only links with an editorial connection.
 

@@ -22,14 +22,22 @@ menu.hidden = false;
 menu.addEventListener("click", () => {
   menu.setAttribute("aria-expanded", String(menu.getAttribute("aria-expanded") !== "true"));
 });
-document.addEventListener("click", event => {
+function closeOutside(event) {
+  const followingLink = event.type === "click" && event.target.closest("a");
   for (const panel of popovers) {
-    if (panel.open && (!panel.contains(event.target) || event.target.closest("a"))) dismiss(panel);
+    if (panel.open && (!event.composedPath().includes(panel) || followingLink)) dismiss(panel);
   }
-  if (!menu.contains(event.target) && (!nav.contains(event.target) || event.target.closest("a"))) {
+  if (!menu.contains(event.target) && (!nav.contains(event.target) || followingLink)) {
     menu.setAttribute("aria-expanded", "false");
   }
-});
+}
+document.addEventListener("click", closeOutside);
+document.addEventListener("focusin", closeOutside);
+for (const panel of popovers) {
+  panel.addEventListener("toggle", () => {
+    if (panel.open) panel.querySelector(".popover").scrollIntoView({ block: "nearest" });
+  });
+}
 document.addEventListener("keydown", event => {
   if (event.key !== "Escape") return;
   const panel = popovers.find(item => item.open);
@@ -39,11 +47,6 @@ document.addEventListener("keydown", event => {
     menu.focus();
   }
 });
-for (const panel of popovers) {
-  panel.addEventListener("focusout", event => {
-    if (event.relatedTarget && !panel.contains(event.relatedTarget)) dismiss(panel);
-  });
-}
 
 for (const button of document.querySelectorAll("[data-copy]")) {
   let timeout;
@@ -91,8 +94,11 @@ function download(items, scope) {
 function enableSelection(rows, catalog) {
   const key = "ai-rss-feeds.selection";
   const panel = byId("selection");
+  const details = panel.querySelector("details");
   const list = byId("picked-list");
   const boxes = rows.flatMap(row => [...row.querySelectorAll(".pick input")]);
+  const all = byId("pick-all");
+  const outside = byId("outside-results");
   const selected = new Set();
   const toggle = byId("select-mode");
   const exportSelection = byId("download-selection");
@@ -100,6 +106,27 @@ function enableSelection(rows, catalog) {
   toggle.hidden = false;
   toggle.addEventListener("click", () => {
     selecting = !selecting;
+    save();
+  });
+  function matching() {
+    return boxes.filter(box => !box.closest(".feed-row").hidden);
+  }
+  function updateAll() {
+    const visible = matching();
+    const count = visible.filter(box => selected.has(box.value)).length;
+    all.disabled = !visible.length;
+    all.checked = count > 0 && count === visible.length;
+    all.indeterminate = count > 0 && count < visible.length;
+    all.parentElement.querySelector("span").textContent = all.checked ? "Deselect all" : "Select all";
+    const hidden = selected.size - count;
+    outside.hidden = !hidden;
+    outside.textContent = `Includes ${hidden} ${hidden === 1 ? "feed" : "feeds"} outside these results.`;
+  }
+  all.addEventListener("change", () => {
+    for (const box of matching()) {
+      if (all.checked) selected.add(box.value);
+      else selected.delete(box.value);
+    }
     save();
   });
   function render() {
@@ -111,24 +138,26 @@ function enableSelection(rows, catalog) {
     toggle.querySelector("span").textContent = selecting ? "Done"
       : selected.size ? `Select feeds (${selected.size})` : "Select feeds";
     panel.hidden = !selecting;
-    if (!selecting || !selected.size) panel.querySelector("details").open = false;
-    byId("clear-selection").disabled = !selected.size;
+    if (!selecting || !selected.size) details.open = false;
+    details.hidden = !selected.size;
+    updateAll();
     exportSelection.disabled = !selected.size;
-    byId("picked-count").textContent = selected.size;
-    exportSelection.querySelector("span").textContent = `Export selected (${selected.size})`;
+    byId("picked-count").textContent = `${selected.size} selected`;
     list.replaceChildren();
     for (const slug of selected) {
       const item = document.createElement("li");
-      item.textContent = catalog[slug].title;
+      item.textContent = catalog[slug].label;
       const remove = document.createElement("button");
       remove.type = "button";
       remove.textContent = "Remove";
       remove.className = "text-button";
-      remove.setAttribute("aria-label", `Remove ${catalog[slug].title}`);
+      remove.setAttribute("aria-label", `Remove ${catalog[slug].label}`);
       remove.addEventListener("click", () => {
+        const index = [...list.children].indexOf(item);
         selected.delete(slug);
         save();
-        (panel.hidden ? byId("directory-title") : panel.querySelector("summary")).focus();
+        const next = list.children[index] ?? list.lastElementChild;
+        (next?.querySelector("button") ?? (all.disabled ? toggle : all)).focus();
       });
       item.append(remove);
       list.append(item);
@@ -163,11 +192,12 @@ function enableSelection(rows, catalog) {
   byId("clear-selection").addEventListener("click", () => {
     selected.clear();
     save();
-    byId("directory-title").focus();
+    (all.disabled ? toggle : all).focus();
   });
   exportSelection.addEventListener("click", () => download([...selected].map(slug => catalog[slug]), "selected"));
   window.addEventListener("pageshow", restore);
   restore();
+  return updateAll;
 }
 
 function enableUpdates() {
@@ -225,10 +255,12 @@ function enableDirectory() {
   const rows = [...list.children];
   const filters = [...document.querySelectorAll("[data-filter]")];
   const facets = [...document.querySelectorAll(".facets select")];
+  const appliedFilters = facets.map(select => byId(`remove-${select.id}`));
   const catalog = JSON.parse(byId("catalog").textContent);
   const advanced = document.querySelector(".facets");
   const updates = byId("updates");
   if (updates) enableUpdates();
+  const updateSelection = enableSelection(rows, catalog);
   const request = byId("request");
   const requestBase = request.href;
   const resultExport = byId("download-results");
@@ -236,16 +268,26 @@ function enableDirectory() {
   const results = byId("results");
   const clear = byId("reset");
   const empty = byId("no-results");
-  const params = new URLSearchParams(location.search);
-  const topic = params.get("topic");
-  if (topic && byId("topic")) byId("topic").value = topic;
+  const topic = new URLSearchParams(location.search).get("topic");
+  const topicFilter = byId("topic");
+  if (topic && topicFilter) topicFilter.value = topic;
   let type = "";
   let matches = [];
   let noMatchTimer;
 
+  function syncLocation() {
+    const latest = location.hash === "#updates" && updates && !updates.hidden;
+    for (const link of nav.querySelectorAll('a[href^="#"]')) {
+      if (link.hash === (latest ? "#updates" : "#directory")) link.setAttribute("aria-current", "location");
+      else link.removeAttribute("aria-current");
+    }
+  }
+  window.addEventListener("hashchange", syncLocation);
+
   function update() {
     const query = input.value.trim();
-    const active = Boolean(type || query || facets.some(select => select.value));
+    const applied = facets.filter(select => select.value);
+    const active = Boolean(type || query || applied.length);
     const options = Object.fromEntries(facets.map(({ id, value }) => [id, value]));
     const visible = filterDirectory(rows, query, { ...options, type });
     const shown = new Set(visible);
@@ -254,20 +296,29 @@ function enableDirectory() {
       if (list.children[index] !== row) list.insertBefore(row, list.children[index]);
     });
     matches = visible.map(row => catalog[row.dataset.slug]).filter(Boolean);
+    updateSelection();
     byId("clear-query").hidden = !input.value;
     form.querySelector("kbd").hidden = Boolean(input.value);
     if (updates) updates.hidden = Boolean(query);
+    syncLocation();
     if (advanced) {
-      const applied = facets.filter(select => select.value);
       const counter = byId("filter-count");
       counter.textContent = applied.length;
       counter.hidden = !applied.length;
       byId("reset-facets").disabled = !applied.length;
-      byId("scope-label").textContent = applied.map(select => select.selectedOptions[0].textContent).join(" · ");
+      clear.hidden = applied.length < 2;
+      facets.forEach((select, index) => {
+        const button = appliedFilters[index];
+        button.hidden = !select.value;
+        if (!select.value) return;
+        const label = select.selectedOptions[0].textContent;
+        button.querySelector("span").textContent = label;
+        button.setAttribute("aria-label", `Remove filter: ${label}`);
+      });
     }
     const found = visible.length;
     results.textContent = `${found} ${found === 1 ? "feed" : "feeds"}`;
-    clear.parentElement.hidden = !facets.some(select => select.value);
+    clear.parentElement.hidden = !applied.length;
     empty.hidden = found > 0;
     allExport.hidden = active;
     resultExport.hidden = !active || !matches.length;
@@ -285,12 +336,16 @@ function enableDirectory() {
     resetFacets();
   }
   function resetFacets() {
-    if (topic && byId("topic")) {
+    for (const select of facets) select.value = "";
+    updateFacets();
+  }
+  function updateFacets() {
+    if (topic && topicFilter) {
       const url = new URL(location.href);
-      url.searchParams.delete("topic");
+      if (topicFilter.value) url.searchParams.set("topic", topicFilter.value);
+      else url.searchParams.delete("topic");
       history.replaceState(history.state, "", url);
     }
-    for (const select of facets) select.value = "";
     update();
   }
   for (const button of filters) {
@@ -299,7 +354,14 @@ function enableDirectory() {
       update();
     });
   }
-  for (const select of facets) select.addEventListener("change", update);
+  facets.forEach((select, index) => {
+    select.addEventListener("change", updateFacets);
+    appliedFilters[index].addEventListener("click", () => {
+      select.value = "";
+      updateFacets();
+      (appliedFilters.find(button => !button.hidden) ?? advanced.querySelector("summary")).focus();
+    });
+  });
   input.addEventListener("input", update);
   form.addEventListener("submit", event => {
     event.preventDefault();
@@ -308,10 +370,17 @@ function enableDirectory() {
     byId("directory").scrollIntoView({ block: "start" });
   });
   resultExport.addEventListener("click", () => download(matches, "results"));
-  byId("clear-query").addEventListener("click", () => {
+  function clearQuery() {
     input.value = "";
     update();
     input.focus();
+  }
+  byId("clear-query").addEventListener("click", clearQuery);
+  input.addEventListener("keydown", event => {
+    if (event.key === "Escape" && !event.isComposing && input.value) {
+      event.preventDefault();
+      clearQuery();
+    }
   });
   byId("clear-all").addEventListener("click", () => {
     reset();
@@ -324,17 +393,19 @@ function enableDirectory() {
   byId("reset-facets")?.addEventListener("click", resetFacets);
   byId("apply-facets")?.addEventListener("click", () => dismiss(advanced, true));
   document.addEventListener("keydown", event => {
-    if (event.key !== "/" || event.metaKey || event.ctrlKey || event.altKey ||
+    if (event.key !== "/" || event.isComposing || event.metaKey || event.ctrlKey || event.altKey ||
         event.target.closest("input, select, textarea, [contenteditable]")) return;
     event.preventDefault();
     input.focus();
     input.select();
   });
   document.querySelector('a[href="#updates"]')?.addEventListener("click", () => {
-    if (updates?.hidden) reset();
+    if (updates?.hidden) {
+      input.value = "";
+      update();
+    }
   });
   window.addEventListener("pageshow", update);
-  enableSelection(rows, catalog);
   update();
   form.hidden = false;
   document.querySelector(".directory-controls").hidden = false;
