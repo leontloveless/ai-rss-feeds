@@ -201,9 +201,17 @@ function enableUpdates() {
     render();
     if (!expanded) byId("updates").scrollIntoView({ block: "start" });
   });
-  compact.addEventListener("change", render);
-  window.addEventListener("pageshow", render);
-  render();
+  function adapt() {
+    // Keep keyboard traversal in the same order as the visible columns.
+    const panel = byId("updates");
+    const layout = panel.parentElement;
+    if (compact.matches && layout.firstElementChild !== panel) layout.prepend(panel);
+    if (!compact.matches && layout.lastElementChild !== panel) layout.append(panel);
+    render();
+  }
+  compact.addEventListener("change", adapt);
+  window.addEventListener("pageshow", adapt);
+  adapt();
 }
 
 function enableDirectory() {

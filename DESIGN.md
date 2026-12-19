@@ -4,7 +4,7 @@
 
 Readers arrive to find, compare and take away a subscription. Treat the site as a quiet editorial directory. Use Newsreader for the wordmark and headings, Inter for reading and controls, near-white warm paper, charcoal text and one red ink accent. The compact RSS mark and individual publisher icons should make the directory recognizable at a glance.
 
-Keep navigation in a single header with Latest first. Center the search input and topic shortcuts above the directory. On a laptop the first screen should show several complete feed rows. Give curated sources first position in the list. Place the latest stories immediately below search. Pair them with the directory at desktop widths. On smaller screens preview four stories with an option to expand or jump directly to the directory. Hide the stream when the user searches. Use light separators and real whitespace. Avoid heavy headline stacks and ornamental photography.
+Keep navigation in a single header with Latest first. Center the search input and topic shortcuts above the directory. On a laptop the first screen should show several complete feed rows. Give curated sources first position in the list. Place the directory to the left and Latest updates to its right immediately below search at desktop widths. On smaller screens preview four stories with an option to expand or jump directly to the directory. Hide the stream when the user searches. Use light separators and real whitespace. Avoid heavy headline stacks and ornamental photography.
 
 ## Interactions
 

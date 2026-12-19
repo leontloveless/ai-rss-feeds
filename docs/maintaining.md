@@ -10,6 +10,12 @@ python3 -m http.server 4173 --bind 127.0.0.1 --directory dist/site
 
 Open [the local directory](http://127.0.0.1:4173/). The build reads checked-in configs, RSS files, and health snapshots. It writes the static site and copies hosted feeds into `dist/site/`. The build makes no live fetches or model calls.
 
+### Compare local homepage layouts
+
+Run `SITE_URL=https://rss.funsites.app bun run site:layouts` instead of the normal site build, then serve the same output directory. Open `/compare/` to see four layouts with the same data. Use the desktop and mobile buttons to test each design at a fixed width, or open the original page to see its native layout.
+
+Only this preview command copies `preview/` into the output. The ordinary build uses the right-hand updates column on desktop, shows four expandable headlines first on small screens and excludes comparison assets. Do not deploy the preview output.
+
 ## Directory behavior
 
 The Latest panel uses dated entries only. It takes one new item from each available source, removes duplicate article links and lists up to twelve in reverse chronological order. The home page highlights technology collections, limiting releases to one per UTC day in that view. Switch to Releases for the project list or All sources for the full range of publishers. A topic page limits the panel to its own sources. Filtering stories does not change directory exports.

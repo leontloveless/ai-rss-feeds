@@ -19,6 +19,7 @@ import { guide } from "./guide.js";
 import type { FeedConfig } from "./types.js";
 
 const root = join(import.meta.dir, "..");
+const layoutPreview = process.argv.includes("--layouts");
 const assets = join(root, "site");
 const output = join(root, "dist", "site");
 const rawFeeds = "https://raw.githubusercontent.com/leontloveless/ai-rss-feeds/main/";
@@ -112,6 +113,7 @@ function page(
   <link rel="preload" as="font" href="${prefix}assets/inter-latin.woff2" type="font/woff2" crossorigin>
   <link rel="preload" as="font" href="${prefix}assets/newsreader-latin.woff2" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="${prefix}site.css">
+  ${layoutPreview && !prefix ? '<script src="layouts.js"></script><link rel="stylesheet" href="layouts.css">' : ""}
   ${alternate}
   <script src="${prefix}site.js" type="module"></script>
   <script src="${prefix}analytics.js" defer></script>
@@ -172,11 +174,11 @@ function home(sources: Source[], canonical?: URL): string {
       <nav id="topics" class="topic-links" aria-label="Browse by topic">${topicLinks(sources)}</nav>
     </section>
     <div class="discovery">
-      ${latestPanel(sources)}
       <div class="feed-column">
         ${directory(ordered, sources)}
         <p class="request-note">Missing a source? <a href="${requestUrl}" data-event="feed_request">Request a feed on GitHub ${icon("external")}</a></p>
       </div>
+      ${latestPanel(sources)}
     </div>
   </main>`, { canonical, edition });
 }
@@ -203,8 +205,8 @@ function topicPage(topic: Topic, sources: Source[], canonical?: URL): string {
       ${searchBox()}
     </header>
     <div class="discovery">
-      ${latestPanel(members, prefix)}
       <div class="feed-column">${directory(members, sources, topic)}</div>
+      ${latestPanel(members, prefix)}
     </div>
     <nav class="topic-links" aria-label="More topics">${topicLinks(sources, prefix, topic)}</nav>
   </main>`, { canonical });
@@ -367,6 +369,12 @@ async function build(): Promise<void> {
     recursive: true,
     filter: path => !path.endsWith("newsprint.webp") && !path.endsWith("editorial-pages.webp"),
   });
+  if (layoutPreview) {
+    const previews = join(root, "preview");
+    mkdirSync(join(output, "compare"), { recursive: true });
+    copyFileSync(join(previews, "compare.html"), join(output, "compare/index.html"));
+    for (const file of ["layouts.css", "layouts.js"]) copyFileSync(join(previews, file), join(output, file));
+  }
   const hosted = sources.filter((source) => source.xml).length;
   const subscriptions = catalog.filter(hasFeed).length;
   console.log(`Built ${sources.length} source pages, ${hosted} RSS files, and ${subscriptions} OPML subscriptions in dist/site`);

@@ -1,0 +1,166 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Latest updates · 四种首页排版</title>
+<style>
+  :root{color-scheme:light;--accent:#963a2c;--ink:#242422;--muted:#696966;--edge:#dddcd5}
+  *{box-sizing:border-box}
+  body{margin:0;background:#edede9;color:var(--ink);font:14px/1.4 system-ui,"PingFang SC",sans-serif}
+  header{position:sticky;top:0;z-index:2;border-bottom:1px solid var(--edge);background:white}
+  .tools,.designs,.modes{display:flex;align-items:center}
+  .tools{gap:15px;justify-content:space-between;max-width:1500px;padding:11px 20px;margin:auto}
+  h1{font-weight:620;font-size:15px;margin:0;white-space:nowrap}
+  h1 span{color:var(--accent);margin-right:6px}
+  a{color:var(--ink);text-decoration:none}
+  a,button{font:inherit;white-space:nowrap;cursor:pointer}
+  button{background:none;border:0;color:var(--muted);padding:9px 14px;border-radius:7px}
+  button:hover,a:hover{color:var(--accent)}
+  :focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+  .designs,.modes{gap:3px}
+  .designs{background:#f5f5f1;padding:3px;border-radius:10px}
+  .designs b{margin-right:6px}
+  .designs [aria-pressed=true]{color:var(--accent);background:white;box-shadow:0 1px 4px #19160017;font-weight:560}
+  .modes button{padding-inline:10px}
+  .modes [aria-pressed=true]{color:var(--ink);background:#f2f1ed;font-weight:600}
+  #open{color:var(--accent);margin-left:10px;font-size:13px}
+  main{max-width:1600px;padding:0 20px 16px;margin:auto}
+  .description{display:flex;align-items:center;justify-content:space-between;gap:18px;margin:auto;min-height:45px;color:var(--muted);font-size:13px}
+  .description span:last-child{white-space:nowrap;font-variant-numeric:tabular-nums}
+  .frame{position:relative;overflow:hidden;min-width:0;margin:auto;background:#fcfbf8;border-radius:8px;box-shadow:0 0 0 1px #24242216,0 2px 7px #24242208}
+  iframe{display:block;border:none;transform-origin:top left;background:#fcfbf8}
+  #canvas:not(.grid) .frame{max-width:1440px}
+  #canvas.phone .frame{max-width:390px;border-radius:15px}
+  #canvas.grid{display:grid;grid-template-columns:1fr 1fr;gap:18px 20px}
+  .sample{padding:0;text-align:left;white-space:normal;min-width:0;color:var(--ink)}
+  .sample iframe{pointer-events:none}
+  .sample:hover .frame{box-shadow:0 0 0 2px var(--accent)}
+  h2{margin:0 0 9px;font-size:15px;font-weight:610}
+  h2 span{color:var(--muted);font-size:13px;margin-left:12px;font-weight:400}
+  @media(max-width:1100px){
+    .tools{flex-wrap:wrap;gap:8px;padding:9px 14px 10px}
+    .designs{order:3;width:100%;justify-content:center}
+    .designs button{flex:1;padding:8px 4px}
+    main{padding:0 14px 12px}
+  }
+  @media(max-width:800px){
+    #canvas.grid{grid-template-columns:minmax(0,1fr)}
+    .description{min-height:44px;font-size:12px;gap:10px}
+    .modes button{padding:7px 9px;font-size:13px}
+    h1{font-size:14px}
+    #open{margin-left:3px}
+  }
+  @media(max-width:510px){
+    .tools{padding-inline:8px}
+    .designs button{font-size:12px}
+    .designs b{margin-right:3px}
+    h1 span{display:none}
+    main{padding:0 8px 10px}
+    .description span:last-child{display:none}
+    .description{padding:5px 0}
+    .modes{gap:1px}
+    .modes button{padding:7px}
+    h2 span{margin-left:6px;font-size:11px}
+  }
+  @media(max-width:365px){
+    h1{display:none}
+    .modes{flex:1;justify-content:space-between}
+    .designs button{font-size:11px}
+  }
+</style>
+</head>
+<body>
+<header>
+  <div class="tools">
+    <h1><span>AI RSS Feeds</span> 排版对比</h1>
+    <nav aria-label="布局方案" class="designs"></nav>
+    <nav class="modes" aria-label="浏览方式">
+      <button data-mode="grid">总览</button>
+      <button data-mode="desktop">桌面</button>
+      <button data-mode="phone">手机</button>
+      <a href="../" id="open" target="_blank" rel="noopener">打开原页 ↗</a>
+    </nav>
+  </div>
+</header>
+<main>
+  <div class="description"><span id="explain" aria-live="polite"></span><span id="scale"></span></div>
+  <div id="canvas"></div>
+</main>
+<script>
+const options = [
+  ["a", "经典双栏", "目录在左，动态在右，保留居中搜索与主题入口。"],
+  ["b", "顶齐侧栏", "右栏从导航下方开始，第一条动态放大展示。"],
+  ["c", "紧凑时间线", "宽屏左侧是主题，中间找源，右侧按日期浏览更新。"],
+  ["d", "双列目录", "左侧并排浏览订阅源，右侧阅读最新标题。"],
+];
+const canvas = document.getElementById("canvas");
+const designs = document.querySelector(".designs");
+const address = id => "../?layout=" + id;
+const current = new URL(location.href);
+let layout = options.find(([id]) => current.searchParams.get("layout") === id)?.[0] ?? "a";
+let mode = ["grid","desktop","phone"].find(m => current.searchParams.get("view") === m) ?? "grid";
+for(const [id, name] of options){
+  const button = document.createElement("button");
+  button.dataset.layout = id;
+  button.innerHTML = `<b>${id.toUpperCase()}</b>${name}`;
+  button.onclick = () => {layout = id; if(mode==="grid") mode = "desktop"; render()};
+  designs.append(button);
+}
+for(const button of document.querySelectorAll("[data-mode]")){
+  button.onclick = () => {mode = button.dataset.mode;render()};
+}
+function fit(){
+  for(const frame of canvas.querySelectorAll(".frame")){
+    const iframe = frame.querySelector("iframe");
+    const width = frame.clientWidth;
+    const sourceWidth = mode==="phone" ? 390 : Math.max(1280,width);
+    const ratio = width / sourceWidth;
+    const height = mode==="grid" ? 940 : Math.max(580, Math.floor((window.innerHeight - canvas.getBoundingClientRect().top - 16) / ratio));
+    iframe.width = sourceWidth;
+    iframe.height = height;
+    iframe.style.transform = `scale(${ratio})`;
+    frame.style.height = Math.floor(height * ratio)+"px";
+    document.getElementById("scale").textContent = mode==="grid" ? "1280 × 940" : `${sourceWidth} px · ${Math.round(ratio*100)}%`;
+  }
+}
+function render(){
+  current.searchParams.set("layout", layout);
+  current.searchParams.set("view", mode);
+  history.replaceState(null,"",current);
+  const open = document.getElementById("open");
+  open.href = address(layout);
+  open.textContent = `打开 ${layout.toUpperCase()} ↗`;
+  document.getElementById("explain").textContent = mode==="grid" ? "点任一方案看大图，可切换桌面或手机。" : options.find(([id])=>id===layout)[2];
+  for(const button of designs.children)button.setAttribute("aria-pressed",String(mode!=="grid" && button.dataset.layout===layout));
+  for(const button of document.querySelectorAll("[data-mode]"))button.setAttribute("aria-pressed",String(button.dataset.mode===mode));
+  canvas.className = mode;
+  canvas.replaceChildren();
+  for(const [id,name,note] of options){
+    if(mode!=="grid" && id!==layout)continue;
+    const frame = document.createElement("div");
+    frame.className = "frame";
+    const preview=document.createElement("iframe");
+    preview.title = name;
+    preview.src=address(id);
+    frame.append(preview);
+    if(mode==="grid"){
+      frame.inert=true;
+      preview.tabIndex=-1;
+      const sample=document.createElement("button");
+      sample.className="sample";
+      sample.innerHTML=`<h2>${id.toUpperCase()} · ${name}<span>${note}</span></h2>`;
+      sample.onclick=()=>{layout=id;mode="desktop";render()};
+      sample.append(frame);
+      canvas.append(sample);
+    }else canvas.append(frame);
+  }
+  window.scrollTo(0,0);
+  fit();
+}
+window.addEventListener("resize",fit);
+render();
+</script>
+</body>
+</html>
