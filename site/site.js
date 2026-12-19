@@ -180,10 +180,14 @@ function enableUpdates() {
   function render() {
     const filter = scope?.value ?? "all";
     let count = 0;
+    let previousDay = "";
     for (const item of rows) {
       const included = item.dataset.scopes.split(" ").includes(filter);
       if (included) count++;
       item.hidden = !included || (compact.matches && !expanded && count > preview);
+      const day = item.querySelector("time").dateTime.slice(0, 10);
+      item.toggleAttribute("data-day-start", !item.hidden && day !== previousDay);
+      if (!item.hidden) previousDay = day;
     }
     toggle.hidden = !compact.matches || count <= preview;
     toggle.setAttribute("aria-expanded", String(expanded));

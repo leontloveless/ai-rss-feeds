@@ -45,3 +45,17 @@ test("topic preview shows up to twelve entries with collection-relative publishe
   expect($(".story-meta a").first().attr("href")).toBe("../../sources/source-0/");
   expect($("#update-scope")).toHaveLength(0);
 });
+
+test("the static timeline labels each visible UTC day once, independent of hidden entries", () => {
+  const sources = [
+    fixture("other", "News", "2026-12-19T23:59:58Z"),
+    fixture("anthropic", "News", "2026-12-19T23:00:00Z"),
+    fixture("claude-code-releases", "Release", "2026-12-19T16:00:00Z"),
+    fixture("openai-com", "News", "2026-12-18T05:00:00Z"),
+  ];
+  const $ = load(latestPanel(sources));
+  expect($("#story-list li[data-day-start] time").toArray().map(el => $(el).text())).toEqual(["Dec 19", "Dec 18"]);
+  expect($("#story-list li[hidden][data-day-start]")).toHaveLength(0);
+  expect($("#story-list li[data-day-start]").first().find(".story-meta a").attr("href")).toBe("sources/anthropic/");
+  expect($("#story-list li time[datetime]")).toHaveLength(4);
+});

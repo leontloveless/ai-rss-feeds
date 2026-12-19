@@ -119,7 +119,7 @@ export function rssActions(source: Source, prefix: string): string {
   const title = esc(source.title);
   const format = feedFormat(source);
   return `<span class="rss-actions">
-    <button class="copy-button" type="button" data-copy="${href}" data-address="${esc(source.address)}" aria-label="Copy ${format} for ${title}" hidden>
+    <button class="copy-button" type="button" data-copy="${href}" data-address="${esc(source.address)}" title="Copy ${format} address" aria-label="Copy ${format} for ${title}" hidden>
       ${icon("copy")}${icon("check")}<span>Copy ${format}</span>
     </button>
     <a class="rss-link icon-link" href="${href}" aria-label="Open ${format} for ${title}" title="Open ${format} feed">${icon("external")}</a>

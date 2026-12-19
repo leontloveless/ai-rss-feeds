@@ -27,7 +27,7 @@ export function newestBySource(sources: Source[]): Story[] {
   });
 }
 
-function story({ entry, source }: Story, prefix: string, groups: string[], initial: string) {
+function story({ entry, source }: Story, prefix: string, groups: string[], visible: boolean, firstOfDay: boolean) {
   const publisher = memberships(source.slug)[0]?.feeds[source.slug] ?? source.label;
   const version = source.type === "Release"
     ? entry.title.toLowerCase().startsWith(source.label.toLowerCase() + " ")
@@ -37,10 +37,10 @@ function story({ entry, source }: Story, prefix: string, groups: string[], initi
     ? entry.excerpt : undefined;
   const label = excerpt && version.length < 27 ? `${publisher} ${version}` : publisher;
   const headline = excerpt ?? (version ? `${publisher} ${version}` : entry.title);
-  return `<li data-scopes="${groups.join(" ")}"${groups.includes(initial) ? "" : " hidden"}>
+  return `<li data-scopes="${groups.join(" ")}"${visible ? "" : " hidden"}${firstOfDay ? " data-day-start" : ""}>
+    ${renderDate(entry.date, false)}
     <div class="story-meta">
       <a href="${prefix}${sourcePath(source.slug)}">${mark(source, prefix)}<span>${esc(label)}</span></a>
-      ${renderDate(entry.date, false)}
     </div>
     <a class="story-title" href="${esc(entry.link)}" title="${esc(headline)}">${esc(headline)}</a>
   </li>`;
@@ -73,9 +73,15 @@ export function latestPanel(sources: Source[], prefix = "") {
       group.some((item, index) => item !== collections.all[index]);
   });
   const [initial] = available[0];
+  let previousDay = "";
   const cards = items.map(item => {
     const groups = available.filter(([id]) => collections[id].includes(item)).map(([id]) => id);
-    return groups.length ? story(item, prefix, groups, initial) : "";
+    if (!groups.length) return "";
+    const visible = groups.includes(initial);
+    const day = item.entry.date!.slice(0, 10);
+    const firstOfDay = visible && previousDay !== day;
+    if (visible) previousDay = day;
+    return story(item, prefix, groups, visible, firstOfDay);
   });
   return `<section id="updates" class="latest" aria-labelledby="latest-title">
     <div class="latest-heading">
