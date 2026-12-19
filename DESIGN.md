@@ -12,4 +12,4 @@ Keep feed addresses available without JavaScript. Use the same short source name
 
 Present content types as underlined tabs. Group topic, provider and language filters under Filters. Show the active count and let readers remove individual filters. Keep the default list free of checkboxes. Select feeds starts a separate selection mode. Keep its toolbar compact and let readers review the list without moving the rows below it. Distinguish the current results from the full selection across pages.
 
-Separate publication dates from check results. On details pages keep the subscription address, copy action and first entries near the top. Put technical details under an expandable heading. Keep the guide, previews, full feeds, static OPML and collection links usable without scripts.
+Separate publication dates from check results. On source pages name the specific channel, label the RSS or Atom URL and identify who hosts it. Keep the copy action and first entries near the top. Use native disclosures for publication cadence, check history and reader instructions. Keep the guide, previews, full feeds, static OPML and collection links usable without scripts.

@@ -16,6 +16,8 @@ import {
 import { icon, topicIcon } from "./icons.js";
 import { latestPanel } from "./latest.js";
 import { guide } from "./guide.js";
+import { sourceCopy } from "./source-copy.js";
+import { renderSitemap } from "./sitemap.js";
 import type { FeedConfig } from "./types.js";
 
 const root = join(import.meta.dir, "..");
@@ -171,7 +173,7 @@ function home(sources: Source[], canonical?: URL): string {
   const rank = (s: Source) => hasFeed(s) && featured.includes(s.slug) ? featured.indexOf(s.slug) : featured.length;
   const ordered = [...sources].sort((a, b) => rank(a) - rank(b) || a.label.localeCompare(b.label, "en"));
   return page("AI RSS Feeds — RSS directory for AI labs, blogs and GitHub releases",
-    "Find a publisher’s RSS or Atom address, subscribe to websites without built-in RSS, and export a custom list of AI and developer feeds as OPML.", "", `
+    "Find RSS and Atom feeds for OpenAI, Anthropic, Claude Code and other sources. Preview recent posts, copy a feed URL or import a collection with OPML.", "", `
   <main class="shell home" id="main">
     <section class="lead" aria-labelledby="hero-title">
       <h1 id="hero-title">Find your next feed<span>.</span></h1>
@@ -184,6 +186,7 @@ function home(sources: Source[], canonical?: URL): string {
     <div class="discovery">
       <div class="feed-column">
         ${directory(ordered, sources)}
+        <p class="request-note">New to RSS? <a href="how-to-subscribe/">Learn how to follow a feed or import OPML</a>.</p>
         <p class="request-note">Missing a source? <a href="${requestUrl}" data-event="feed_request">Request a feed on GitHub ${icon("external")}</a></p>
       </div>
       ${latestPanel(sources)}
@@ -209,6 +212,7 @@ function topicPage(topic: Topic, sources: Source[], canonical?: URL): string {
     <header class="source-header">
       <h1>${esc(name)} RSS feeds</h1>
       <p class="source-description">${esc(topic.intro)}</p>
+      <p class="collection-import">Follow individual feeds or <a href="${prefix}how-to-subscribe/#import">import ${members.length} ${members.length === 1 ? "subscription" : "subscriptions"} with OPML</a>.</p>
       ${delayed.length ? `<p class="warning">Update delayed for ${delayed.join(", ")}. Previous entries are still available.</p>` : ""}
       ${searchBox()}
     </header>
@@ -225,10 +229,7 @@ function sourcePage(source: Source, related: Source[], base?: URL): string {
   const href = esc(rssLink(source, prefix));
   const available = hasFeed(source);
   const format = feedFormat(source);
-  const heading = source.provider === "GitHub" ? `${source.label} Releases` : source.label;
-  const subject = source.provider === "GitHub" ? heading : source.title;
-  const title = available ? `${subject} ${format} Feed — AI RSS Feeds` : `${subject} — AI RSS Feeds`;
-  const summary = available ? `Subscribe to ${subject} via ${format}. ${source.description}`.trim() : source.description;
+  const { heading, title, summary, description } = sourceCopy(source);
   const canonicalSlug = catalogSlug(source.slug);
   const canonical = base ? new URL(sourcePath(canonicalSlug), base) : undefined;
   const { latestLabel, quiet, delayed, total, passed, since, cadence } = timing(source);
@@ -236,11 +237,11 @@ function sourcePage(source: Source, related: Source[], base?: URL): string {
   const checkTime = checked ? `<time datetime="${checked}">${checked.slice(0, 10)} at ${checked.slice(11, 16)} UTC</time>` : "";
   const alternate = available && source.mediaType
     ? `<link rel="alternate" type="${source.mediaType}" title="${esc(source.title)}" href="${href}">` : "";
-  const origin = source.provider === "Publisher" ? `The publisher delivers this ${format} feed directly to your reader.`
-    : source.provider === "GitHub" ? `AI RSS Feeds uses the GitHub Releases API and ${source.prereleases ? "includes prereleases." : "lists stable releases only."}`
-    : source.upstream ? `AI RSS Feeds mirrors the <a href="${esc(source.upstream)}">publisher’s feed</a> at this address.`
-    : "AI RSS Feeds generates this feed from the publisher’s website.";
-  const note = source.slug === "monzo-blog" ? "Monzo’s old feed stopped updating in 2019. Replace that subscription with the address below to follow the UK blog."
+  const origin = source.provider === "Publisher" ? `The publisher provides this ${format} feed directly. Your reader checks the publisher’s address for new entries.`
+    : source.provider === "GitHub" ? `AI RSS Feeds independently generates this RSS feed from the GitHub Releases API and ${source.prereleases ? "includes prereleases." : "lists stable releases only."}`
+    : source.upstream ? `AI RSS Feeds hosts a copy of the <a href="${esc(source.upstream)}">publisher’s original feed</a>. Subscribe to either address to avoid duplicate posts.`
+    : "AI RSS Feeds independently generates this RSS feed from articles on the publisher’s website.";
+  const note = source.slug === "monzo-blog" ? "Monzo’s old feed stopped updating in 2019. Use the address above to follow the UK blog."
     : source.slug === "windsurf" ? "Existing subscribers can keep the Windsurf feed address."
     : source.slug === "deepmind-blog" ? "The blog lists months without exact publication dates."
     : source.slug === "cursor-blog" ? "This feed covers blog posts. The product changelog and third-party coverage are separate."
@@ -256,11 +257,12 @@ function sourcePage(source: Source, related: Source[], base?: URL): string {
     </nav>
     <section class="source-header" aria-labelledby="source-title">
       <div class="source-heading">${mark(source, prefix)}<h1 id="source-title">${esc(heading)}</h1></div>
-      ${source.description ? `<p class="source-description">${esc(source.description)}</p>` : ""}
+      ${description ? `<p class="source-description">${esc(description)}</p>` : ""}
       ${source.paused ? '<p class="warning">Subscriptions paused while this feed’s identity is checked.</p>' : ""}
       ${delayed ? '<p class="warning">Latest check failed. Any entries below are from the last successful check.</p>' : ""}
       ${quiet ? '<p class="warning">No recent dated entries. Check the publisher for newer posts.</p>' : ""}
-      ${available ? `<div class="subscription">
+      ${available ? `<h2 class="address-title">${format} feed URL</h2>
+      <div class="subscription">
         <a class="address" data-event="feed_open" href="${href}">${esc(source.address)}</a>
         ${rssActions(source, prefix)}
       </div>` : ""}
@@ -273,15 +275,21 @@ function sourcePage(source: Source, related: Source[], base?: URL): string {
     ${source.paused ? "" : `<dl class="feed-facts">
       <div><dt>Latest entry</dt><dd>${latestLabel || "Date unavailable"}</dd></div>
       <div><dt>Language</dt><dd>${esc(source.language)}</dd></div>
-      <div><dt>Last successful check</dt><dd>${checkTime || "Pending"}</dd></div>
+      <div data-check-status><dt>Last successful check</dt><dd>${checkTime || "Pending"}</dd></div>
     </dl>
     <details class="check-note">
-      <summary>Feed history and checks ${icon("down")}</summary>
-      ${cadence ? `<p>${cadence} between dated entries (median).</p>` : ""}
-      ${total === 1 ? `<p>The check on ${renderDate(isoDate(since))} ${passed ? "passed" : "failed"}.</p>`
-        : total ? `<p>${passed} of ${total} checks passed since ${renderDate(isoDate(since))}.</p>` : ""}
-      <p>Checks are scheduled hourly and can run late. A passing check confirms the feed could be read. Publishers set their own posting schedules.</p>
+      <summary>How often does this feed update? ${icon("down")}</summary>
+      <p>${source.provider === "Publisher" ? "The publisher controls when new posts appear. We schedule hourly checks for this preview."
+        : "AI RSS Feeds schedules hourly checks of the source. Checks can run late. New entries appear after a successful refresh."}</p>
+      ${cadence ? `<p>${cadence} between dated entries (median). This describes past publication times.</p>` : ""}
+      ${total === 1 ? `<p data-check-status>The check on ${renderDate(isoDate(since))} ${passed ? "passed" : "failed"}.</p>`
+        : total ? `<p data-check-status>${passed} of ${total} checks passed since ${renderDate(isoDate(since))}.</p>` : ""}
     </details>
+    ${available ? `<details class="check-note">
+      <summary>How do I follow this feed in Feedly? ${icon("down")}</summary>
+      <p>Copy the ${format} URL above. In Feedly, choose <strong>Follow Sources</strong>, paste the URL and check the preview for ${esc(heading)}. Choose <strong>Follow</strong> and select a folder.</p>
+      <p>For several feeds, <a href="${prefix}how-to-subscribe/#import">import an OPML list</a>.</p>
+    </details>` : ""}
     <div class="reading-grid">
       <section class="entries" aria-labelledby="entries-title">
         <h2 id="entries-title">Recent entries</h2>
@@ -301,17 +309,16 @@ function sourcePage(source: Source, related: Source[], base?: URL): string {
   </main>`, { alternate, canonical });
 }
 
-function sitemap(sources: Source[], base: URL): string {
+function sitemap(sources: Source[], base: URL, previous: string): string {
   const paths = [
     "", "how-to-subscribe/",
     ...topics.filter(topic => group(topic, sources).length).map(topic => topicPath(topic.id)),
     ...sources.filter(hasFeed).map(({ slug }) => sourcePath(slug)),
   ];
-  const urls = paths.map(path => `  <url><loc>${esc(new URL(path, base).href)}</loc></url>`);
-  return `<?xml version="1.0" encoding="UTF-8"?>
-<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-${urls.join("\n")}
-</urlset>\n`;
+  return renderSitemap(paths.map(path => ({
+    url: new URL(path, base).href,
+    html: readFileSync(join(output, path, "index.html"), "utf8"),
+  })), previous);
 }
 
 function write(relative: string, content: string): void {
@@ -340,6 +347,8 @@ async function build(): Promise<void> {
     if (!catalogSlugs.has(primary)) throw new Error(`Missing catalog source ${primary} for ${slug}`);
   }
 
+  const baseline = process.env.PREVIOUS_SITEMAP || join(output, "sitemap.xml");
+  const previous = base && (process.env.PREVIOUS_SITEMAP || existsSync(baseline)) ? readFileSync(baseline, "utf8") : "";
   rmSync(output, { force: true, recursive: true });
   write("index.html", home(catalog, base));
   const available = catalog.filter(hasFeed);
@@ -362,7 +371,6 @@ async function build(): Promise<void> {
     write("sources/share-google/index.html", '<meta http-equiv="refresh" content="0;url=../monzo-blog/"><a href="../monzo-blog/">Monzo Blog</a>');
   }
   if (base) {
-    write("sitemap.xml", sitemap(catalog, base));
     write("robots.txt", `User-agent: *\nDisallow:\n\nSitemap: ${new URL("sitemap.xml", base).href}\n`);
   }
   for (const source of sources) {
@@ -374,6 +382,7 @@ async function build(): Promise<void> {
       write(source.rss, xml);
     }
   }
+  if (base) write("sitemap.xml", sitemap(catalog, base, previous));
   for (const file of ["favicon.ico", "site.css", "site.js", "analytics.js", "export.js", "search.js"]) copyFileSync(join(assets, file), join(output, file));
   cpSync(join(assets, "assets"), join(output, "assets"), {
     recursive: true,
