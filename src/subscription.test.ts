@@ -69,7 +69,11 @@ test("the directory exposes available RSS and Atom feeds and hides paused subscr
         const address = page(".address").text();
         expect(address).toBe(new URL(page(".rss-link").attr("href")!, url).href);
         expect(page("[data-copy]").attr("data-copy")).toBe(page(".rss-link").attr("href"));
-        if (path.includes("claude-code-releases")) expect(page(".provenance").text()).toContain("excludes prereleases");
+        if (path.includes("claude-code-releases")) {
+          expect(page("h1").text()).toBe("Claude Code Releases");
+          expect(page(".source-description").text()).toContain("anthropics/claude-code");
+          expect(page(".provenance").text()).toContain("stable releases only");
+        }
         if (path.includes("openclaw-releases")) expect(page(".provenance").text()).toContain("includes prereleases");
       }
     }

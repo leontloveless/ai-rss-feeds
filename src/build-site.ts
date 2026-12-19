@@ -100,7 +100,8 @@ async function loadSource(config: FeedConfig): Promise<Source> {
     source.kind = "release";
     source.prereleases = config.githubReleasesExtraction.includePrerelease ?? false;
     source.title = `${owner}/${repo}`;
-    source.label = feed.title.replace(/\s+releases$/i, "").replaceAll("-", " ") || repo;
+    const label = topics.find(topic => Object.hasOwn(topic.feeds, slug))?.feeds[slug];
+    source.label = label || feed.title.replace(/\s+releases$/i, "").replaceAll("-", " ") || repo;
   }
   if (config.parserMode === "changelog") source.kind = "changelog";
 
@@ -405,7 +406,7 @@ function sourcePage(source: Source, catalog: Source[], base?: URL): string {
   const address = escapeMarkup(new URL(source.rss, base ?? rawFeeds).href);
   const available = hasFeed(source);
   const format = feedFormat(source);
-  const subject = source.kind === "release" ? `${source.title} Releases` : source.title;
+  const subject = source.kind === "release" ? `${source.label} Releases` : source.title;
   const title = available ? `${subject} ${format} Feed — AI RSS Feeds` : `${subject} — AI RSS Feeds`;
   const summary = available ? `Subscribe to ${subject} via ${format}. ${source.description}`.trim() : source.description;
   const canonicalSlug = catalogSlug(source.slug);
@@ -420,7 +421,7 @@ function sourcePage(source: Source, catalog: Source[], base?: URL): string {
     ? `<link rel="alternate" type="${source.mediaType}" title="${escapeMarkup(source.title)}" href="${href}">`
     : "";
   const origin = source.kind === "native" ? `The publisher delivers this ${format} feed directly to your reader.`
-    : source.kind === "release" ? `AI RSS Feeds uses the GitHub Releases API and ${source.prereleases ? "includes" : "excludes"} prereleases. Drafts are excluded.`
+    : source.kind === "release" ? `AI RSS Feeds uses the GitHub Releases API. ${source.prereleases ? "It includes prereleases." : "It lists stable releases only."} Drafts are excluded.`
     : source.upstream ? `AI RSS Feeds mirrors the <a href="${escapeMarkup(source.upstream)}">publisher’s feed</a> at this address.`
     : "AI RSS Feeds generates this feed from the publisher’s website.";
   const breadcrumbs = relatedTopics.map(topic =>
