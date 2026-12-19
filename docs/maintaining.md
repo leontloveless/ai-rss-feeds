@@ -12,6 +12,8 @@ Open [the local directory](http://127.0.0.1:4173/). The build reads checked-in c
 
 ## Directory behavior
 
+The Latest panel uses dated entries only. It takes one new item from each available source, removes duplicate article links and lists up to twelve in reverse chronological order. The home page highlights technology collections, limiting releases to one per UTC day in that view. Switch to Releases for the project list or All sources for the full range of publishers. A topic page limits the panel to its own sources. Filtering stories does not change directory exports.
+
 The site self-hosts Newsreader 5.3.1 and Inter 5.3.2 variable WOFF2 subsets from Fontsource. The font licenses ship next to the files. See [Source icons](source-icons.md) for publisher marks. An unknown source gets its initial until a local icon is added. Only the compact wordmark, page headings and editorial titles use Newsreader.
 
 Press `/` to focus search. The content tabs filter immediately. Open **Filters** to narrow by topic, provider or language. Use **Select feeds** to build a custom OPML list. **Done** exits selection mode without discarding the list. **Clear** removes all selections.

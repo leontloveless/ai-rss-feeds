@@ -170,6 +170,42 @@ function enableSelection(rows, catalog) {
   restore();
 }
 
+function enableUpdates() {
+  const scope = byId("update-scope");
+  const toggle = byId("more-stories");
+  const rows = [...byId("story-list").children];
+  const compact = matchMedia("(max-width: 959px)");
+  const preview = 4;
+  let expanded = false;
+  function render() {
+    const filter = scope?.value ?? "all";
+    let count = 0;
+    for (const item of rows) {
+      const included = item.dataset.scopes.split(" ").includes(filter);
+      if (included) count++;
+      item.hidden = !included || (compact.matches && !expanded && count > preview);
+    }
+    toggle.hidden = !compact.matches || count <= preview;
+    toggle.setAttribute("aria-expanded", String(expanded));
+    toggle.querySelector("span").textContent = expanded ? "Show fewer" : `Show all ${count} updates`;
+  }
+  if (scope) {
+    scope.parentElement.hidden = false;
+    scope.addEventListener("change", () => {
+      expanded = false;
+      render();
+    });
+  }
+  toggle.addEventListener("click", () => {
+    expanded = !expanded;
+    render();
+    if (!expanded) byId("updates").scrollIntoView({ block: "start" });
+  });
+  compact.addEventListener("change", render);
+  window.addEventListener("pageshow", render);
+  render();
+}
+
 function enableDirectory() {
   const input = byId("search");
   const form = byId("feed-search");
@@ -180,7 +216,7 @@ function enableDirectory() {
   const catalog = JSON.parse(byId("catalog").textContent);
   const advanced = document.querySelector(".facets");
   const updates = byId("updates");
-  const topicUpdates = document.querySelector(".topic-updates");
+  if (updates) enableUpdates();
   const request = byId("request");
   const requestBase = request.href;
   const resultExport = byId("download-results");
@@ -208,7 +244,7 @@ function enableDirectory() {
     matches = visible.map(row => catalog[row.dataset.slug]).filter(Boolean);
     byId("clear-query").hidden = !input.value;
     form.querySelector("kbd").hidden = Boolean(input.value);
-    if (updates) updates.hidden = active;
+    if (updates) updates.hidden = Boolean(query);
     if (advanced) {
       const applied = facets.filter(select => select.value);
       const counter = byId("filter-count");
@@ -217,7 +253,6 @@ function enableDirectory() {
       byId("reset-facets").disabled = !applied.length;
       byId("scope-label").textContent = applied.map(select => select.selectedOptions[0].textContent).join(" · ");
     }
-    if (topicUpdates) topicUpdates.hidden = active;
     const found = visible.length;
     results.textContent = `${found} ${found === 1 ? "feed" : "feeds"}`;
     clear.parentElement.hidden = !facets.some(select => select.value);
@@ -283,7 +318,9 @@ function enableDirectory() {
     input.focus();
     input.select();
   });
-  document.querySelector('a[href="#updates"]')?.addEventListener("click", reset);
+  document.querySelector('a[href="#updates"]')?.addEventListener("click", () => {
+    if (updates?.hidden) reset();
+  });
   window.addEventListener("pageshow", update);
   enableSelection(rows, catalog);
   update();

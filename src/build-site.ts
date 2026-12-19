@@ -14,6 +14,7 @@ import {
   type Entry, type Source, type Topic,
 } from "./directory.js";
 import { icon, topicIcon } from "./icons.js";
+import { latestPanel } from "./latest.js";
 import { guide } from "./guide.js";
 import type { FeedConfig } from "./types.js";
 
@@ -39,7 +40,7 @@ function isoDate(value: string | undefined): string | undefined {
 
 function releaseExcerpt(text: string | undefined, title: string) {
   const line = (text ?? "").split(/\r?\n/).map(s => s.trim()).find(s =>
-    s.length > 20 && s !== title && !/^(?:https?:\/\/|full changelog|new contributors|what['’]s changed)/i.test(s));
+    s.length > 20 && s !== title && !/^(?:https?:\/\/|full changelog|new contributors|release date|what['’]s changed)/i.test(s));
   if (!line) return;
   const clean = line.replace(/\s+by @\S+ in https:\/\/github\.com\/.*$/i, "").replace(/\s+/g, " ");
   return clean.length <= 170 ? clean : clean.slice(0, 170).replace(/\s+\S*$/, "") + "…";
@@ -123,6 +124,7 @@ function page(
       <a class="brand" href="${prefix || "./"}"><span>${icon("rss")}</span>AI RSS Feeds</a>
       <button id="nav-toggle" class="icon-link" aria-controls="main-nav" aria-expanded="false" aria-label="Menu" hidden>${icon("menu")}${icon("close")}</button>
       <nav class="main-nav" id="main-nav" aria-label="Main">
+        <a href="${prefix}#updates">Latest</a>
         <a href="${prefix}#directory"${!prefix ? ' aria-current="page"' : ""}>Directory</a>
         <details data-popover class="nav-topics">
           <summary>Topics ${icon("down")}</summary>
@@ -130,7 +132,6 @@ function page(
             ${topics.map(topic => `<a href="${prefix}${topicPath(topic.id)}">${topicIcon(topic.id)}${esc(topic.title)}</a>`).join("")}
           </div>
         </details>
-        <a href="${prefix}#updates">Latest</a>
         <a href="${prefix}how-to-subscribe/">How to subscribe</a>
         <a class="button button-outline request" href="${requestUrl}" data-event="feed_request">${icon("plus")} Request a feed</a>
       </nav>
@@ -151,42 +152,6 @@ function page(
 </html>\n`;
 }
 
-interface Story { entry: Entry; source: Source }
-
-function latestStories(sources: Source[], diverse = false) {
-  const candidates: Story[] = [];
-  for (const source of sources.filter(hasFeed)) {
-    const entry = source.entries.filter(item => item.date).sort((a, b) => b.date!.localeCompare(a.date!))[0];
-    if (entry) candidates.push({ source, entry });
-  }
-  candidates.sort((a, b) => b.entry.date!.localeCompare(a.entry.date!));
-  if (!diverse) return candidates.slice(0, 5);
-  // The front page covers the three main editorial beats and the topic pages go deeper.
-  const picks = ["Release", "News", "Blog"].map(type =>
-    candidates.find(({ source }) => source.type === type && source.language === "English" &&
-      memberships(source.slug).some(topic => topic.id !== "finance")));
-  const result = picks.filter((story): story is Story => Boolean(story));
-  for (const item of candidates) {
-    if (result.length >= 3) break;
-    if (!result.includes(item)) result.push(item);
-  }
-  return result.sort((a, b) => b.entry.date!.localeCompare(a.entry.date!));
-}
-
-function stories(items: Story[], prefix: string) {
-  return items.map(({ entry, source }) => {
-    const byline = memberships(source.slug)[0]?.feeds[source.slug] ?? source.label;
-    const headline = source.type !== "Release" ? entry.title
-      : entry.title.toLowerCase().startsWith(source.label.toLowerCase() + " ")
-        ? source.label + entry.title.slice(source.label.length)
-        : source.label + " " + entry.title;
-    return `<li>
-      <a class="story-title" href="${esc(entry.link)}">${esc(headline)}</a>
-      <p><a href="${prefix}${sourcePath(source.slug)}">${esc(byline)}</a> · ${renderDate(entry.date, false)}</p>
-    </li>`;
-  }).join("\n");
-}
-
 function topicLinks(sources: Source[], prefix = "", current?: Topic) {
   return topics.filter(topic => topic !== current && group(topic, sources).length)
     .map(topic => `<a href="${prefix}${topicPath(topic.id)}">${topicIcon(topic.id)}${esc(topic.title)}</a>`).join("");
@@ -197,7 +162,6 @@ function home(sources: Source[], canonical?: URL): string {
   const featured = ["openai-com", "anthropic", "claude-code-releases", "deepmind-blog", "huggingface-co", "cursor-blog"];
   const rank = (s: Source) => hasFeed(s) && featured.includes(s.slug) ? featured.indexOf(s.slug) : featured.length;
   const ordered = [...sources].sort((a, b) => rank(a) - rank(b));
-  const updates = latestStories(sources, true);
   return page("AI RSS Feeds — RSS directory for AI labs, blogs and GitHub releases",
     "Find a publisher’s RSS or Atom address, subscribe to websites without built-in RSS, and export a custom list of AI and developer feeds as OPML.", "", `
   <main class="shell home" id="main">
@@ -207,12 +171,13 @@ function home(sources: Source[], canonical?: URL): string {
       ${searchBox()}
       <nav id="topics" class="topic-links" aria-label="Browse by topic">${topicLinks(sources)}</nav>
     </section>
-    ${directory(ordered, sources)}
-    <p class="request-note">Missing a source? <a href="${requestUrl}" data-event="feed_request">Request a feed on GitHub ${icon("external")}</a></p>
-    <section class="entries activity" id="updates">
-      <div class="section-heading"><h2>Latest updates</h2><a href="#directory">Back to directory</a></div>
-      <ul>${stories(updates, "")}</ul>
-    </section>
+    <div class="discovery">
+      ${latestPanel(sources)}
+      <div class="feed-column">
+        ${directory(ordered, sources)}
+        <p class="request-note">Missing a source? <a href="${requestUrl}" data-event="feed_request">Request a feed on GitHub ${icon("external")}</a></p>
+      </div>
+    </div>
   </main>`, { canonical, edition });
 }
 
@@ -226,7 +191,6 @@ function entryRow(entry: Entry) {
 function topicPage(topic: Topic, sources: Source[], canonical?: URL): string {
   const prefix = "../../";
   const members = group(topic, sources);
-  const updates = latestStories(members);
   const name = topic.id === "open-source" ? "Open source GitHub releases" : topic.title;
   const delayed = members.filter(source => timing(source).delayed).map(source => esc(topic.feeds[source.slug] || source.label));
   return page(`${name} RSS feeds and OPML — AI RSS Feeds`, topic.intro, prefix, `
@@ -238,8 +202,10 @@ function topicPage(topic: Topic, sources: Source[], canonical?: URL): string {
       ${delayed.length ? `<p class="warning">Update delayed for ${delayed.join(", ")}. Previous entries are still available.</p>` : ""}
       ${searchBox()}
     </header>
-    ${directory(members, sources, topic)}
-    ${updates.length ? `<section class="entries topic-updates"><h2>Latest from the publishers</h2><ul>${stories(updates, prefix)}</ul></section>` : ""}
+    <div class="discovery">
+      ${latestPanel(members, prefix)}
+      <div class="feed-column">${directory(members, sources, topic)}</div>
+    </div>
     <nav class="topic-links" aria-label="More topics">${topicLinks(sources, prefix, topic)}</nav>
   </main>`, { canonical });
 }
