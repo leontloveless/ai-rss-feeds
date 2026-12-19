@@ -21,7 +21,8 @@ export function guide() {
       <p>An OPML file is a list of subscription addresses. The file contains the feeds you chose at download time. Your reader then checks each one for new posts.</p>
       <ol>
         <li>Start with a <a href="../#topics">topic collection</a>, like <a href="../topics/ai-research/">AI research</a>, or filter the directory. The OPML export button shows how many feeds the file includes.</li>
-        <li>For a custom list, choose <strong>Select feeds</strong> and check the boxes beside the sources you want. Selections stay in this tab as you search and browse collections. Review the selection and choose <strong>Export selected</strong>.</li>
+        <li>Choose <strong>Select feeds</strong> to build a custom list. Check individual feeds or use <strong>Select all</strong> for the current results. Your list stays in this tab across searches and collections.</li>
+        <li>Open the selected count to review the whole list, including feeds outside the current results. Choose <strong>Export selected</strong> to download it.</li>
         <li>Use <a href="https://help.feedly.com/article/51-how-to-import-opml-into-feedly">Feedly’s OPML importer</a> or choose <strong>Add feed</strong> then <strong>Import feeds</strong> in <a href="https://www.inoreader.com/features/find-feeds">Inoreader</a>. Upload the file and confirm the subscriptions.</li>
       </ol>
     </section>

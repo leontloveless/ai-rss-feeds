@@ -12,9 +12,15 @@ Open [the local directory](http://127.0.0.1:4173/). The build reads checked-in c
 
 ## Directory behavior
 
+The Latest timeline groups dated entries by UTC day. Its initial group headings are built into the HTML. Switching the scope, resizing or expanding the list updates the day headings along with the visible stories. It takes one new item from each available source, removes duplicate article links and lists up to twelve in reverse chronological order. The home page highlights technology collections, limiting releases to one per UTC day in that view. Switch to Releases for the project list or All sources for the full range of publishers. A topic page limits the panel to its own sources. Filtering stories does not change directory exports.
+
 The site self-hosts Newsreader 5.3.1 and Inter 5.3.2 variable WOFF2 subsets from Fontsource. The font licenses ship next to the files. See [Source icons](source-icons.md) for publisher marks. An unknown source gets its initial until a local icon is added. Only the compact wordmark, page headings and editorial titles use Newsreader.
 
-Press `/` to focus search. The content tabs filter immediately. Open **Filters** to narrow by topic, provider or language. Use **Select feeds** to build a custom OPML list. **Done** exits selection mode without discarding the list. **Clear** removes all selections.
+Press `/` to focus search. In the search field, press Escape to clear the query. The content tabs filter immediately. Open **Filters** to narrow by topic, provider or language. Each active filter can be removed independently. Returning to **Latest** clears the search query and keeps the filters.
+
+**Select feeds** starts a custom OPML list. **Select all** and **Deselect all** affect only matching, available feeds on the current page. Open the selected count to review all choices, remove a feed or use **Clear selection**. **Export selected** includes the whole list. **Done** exits selection mode and keeps the list for this tab.
+
+The first matching collection in `src/topics.ts` supplies the short display name. The source title remains searchable and supplies the OPML title. Topic counts include only available subscriptions and match each collection’s OPML.
 
 `src/directory-metadata.ts` separates content type, distribution method and language. Add aliases for product names or migrated URLs there. Related feeds favor companion products, then distribute exposure across curated topics. Add only links with an editorial connection.
 
