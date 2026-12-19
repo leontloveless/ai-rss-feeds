@@ -1,0 +1,52 @@
+name: Check changed feeds live
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "configs/*.json"
+      - "feeds/*.xml"
+
+permissions:
+  contents: read
+  pull-requests: read
+
+concurrency:
+  group: live-feeds-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  live:
+    if: github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.user.login != 'github-actions[bot]'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.3.14
+      - run: bun install --frozen-lockfile
+      - name: Identify changed subscriptions
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.number }}
+        run: |
+          gh api --paginate "repos/$GITHUB_REPOSITORY/pulls/$PR/files" --jq '.[].filename' |
+            sed -En 's#^(feeds|configs)/([a-z0-9-]+)\.(xml|json)$#\2#p' |
+            sort -u > "$RUNNER_TEMP/changed-feeds"
+      - name: Verify public sources without publishing
+        run: |
+          failed=0
+          while read -r slug; do
+            [[ -f "configs/$slug.json" ]] || continue
+            if bun run validate --name "$slug"; then
+              echo "- $slug passed" >> "$GITHUB_STEP_SUMMARY"
+            else
+              echo "- $slug failed" >> "$GITHUB_STEP_SUMMARY"
+              failed=1
+            fi
+          done < "$RUNNER_TEMP/changed-feeds"
+          exit "$failed"

@@ -21,8 +21,7 @@ export function renderRSS(
   issuedGuids: ReadonlyMap<string, string> = new Map(),
 ): string {
   const siteUrl = config.url;
-  const fallbackDate = new Date(config.createdAt || "2026-01-01T00:00:00Z");
-  const latestDate = articles.find((a) => a.date)?.date || fallbackDate;
+  const latestDate = articles.find((a) => a.date)?.date;
 
   const feed = new Feed({
     title: config.feed.title,
@@ -46,15 +45,24 @@ export function renderRSS(
       link: article.link,
       description: article.description || "",
       content: article.content,
-      date: article.date || fallbackDate,
+      // The feed library requires a Date. Remove the element below if the date is unknown.
+      date: article.date ?? new Date(0),
     });
   }
 
   const xml = feed.rss2();
-  if (!articles.some(({ link }) => issuedGuids.has(link) && issuedGuids.get(link) !== link)) return xml;
+  if (latestDate && articles.every(({ link, date }) => date && (issuedGuids.get(link) ?? link) === link)) return xml;
   const $ = load(xml, { xmlMode: true });
-  $("item > guid").each((index, guid) => {
-    if ($(guid).text() !== articles[index].link) $(guid).attr("isPermaLink", "false");
+  function removeDate(field: ReturnType<typeof $>) {
+    const indent = field[0]?.prev;
+    if (indent?.type === "text" && !indent.data.trim()) $(indent).remove();
+    field.remove();
+  }
+  if (!latestDate) removeDate($("channel > lastBuildDate"));
+  $("channel > item").each((index, item) => {
+    const guid = $(item).children("guid");
+    if (guid.text() !== articles[index].link) guid.attr("isPermaLink", "false");
+    if (!articles[index].date) removeDate($(item).children("pubDate"));
   });
   return $.xml();
 }

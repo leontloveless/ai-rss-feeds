@@ -53,3 +53,37 @@ test("an article with a failed certificate check is unreachable", async () => {
   await expect(isReachable("https://example.com/article", 100)).resolves.toBe(false);
   expect(calls).toBe(1);
 });
+
+test("HEAD restrictions get one GET confirmation and the body is cancelled", async () => {
+  const methods: string[] = [];
+  let cancelled = false;
+  globalThis.fetch = (async (_url: string, init: RequestInit) => {
+    methods.push(init.method!);
+    if (init.method === "HEAD") return new Response(null, { status: 405 });
+    return new Response(new ReadableStream({ cancel() { cancelled = true; } }));
+  }) as unknown as typeof fetch;
+  expect(await isReachable("https://example.com/article")).toBe(true);
+  expect(methods).toEqual(["HEAD", "GET"]);
+  expect(cancelled).toBe(true);
+});
+
+test("missing pages are not retried and a failed GET confirmation is unreachable", async () => {
+  const methods: string[] = [];
+  globalThis.fetch = (async (url: string, init: RequestInit) => {
+    methods.push(init.method!);
+    return new Response(null, { status: url.endsWith("/missing") ? 404 : 403 });
+  }) as unknown as typeof fetch;
+  expect(await isReachable("https://example.com/missing")).toBe(false);
+  expect(await isReachable("https://example.com/forbidden")).toBe(false);
+  expect(methods).toEqual(["HEAD", "HEAD", "GET"]);
+});
+
+test("static access denials wait for the next scheduled check instead of retrying", async () => {
+  let calls = 0;
+  globalThis.fetch = (async () => {
+    calls++;
+    return new Response(null, { status: 403, headers: { "cf-mitigated": "challenge" } });
+  }) as unknown as typeof fetch;
+  await expect(fetchHTML("https://example.com/blocked")).rejects.toThrow("HTTP 403");
+  expect(calls).toBe(1);
+});

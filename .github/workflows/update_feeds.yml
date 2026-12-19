@@ -2,18 +2,24 @@ name: Update Feeds
 
 on:
   schedule:
-    - cron: "0 * * * *"
+    - cron: "17 * * * *"
   workflow_dispatch:
 
 permissions:
   contents: write
-  actions: write
   statuses: write
+
+concurrency:
+  group: feed-update-${{ github.ref }}
+  cancel-in-progress: false
 
 jobs:
   update:
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
+    timeout-minutes: 40
+    outputs:
+      failed: ${{ steps.update.outputs.failed }}
     steps:
       - uses: actions/checkout@v6
       - uses: oven-sh/setup-bun@v2
@@ -21,17 +27,33 @@ jobs:
           bun-version: 1.3.14
       - run: bun install --frozen-lockfile
       - id: update
+        name: Check sources and prepare snapshots
+        continue-on-error: true
         run: bun run src/run-all.ts
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-      - id: readme
-        if: ${{ !cancelled() && (steps.update.outcome == 'success' || steps.update.outcome == 'failure') }}
-        run: bun run readme
+      - name: Require a completed batch before publishing
+        if: steps.update.outputs.completed != 'true' || (steps.update.outcome != 'success' && steps.update.outputs.failed == '0')
+        run: |
+          echo "::error::The updater stopped before it could report source results."
+          exit 1
+      - run: bun run readme
       - name: Publish successful feeds and health snapshots
-        id: publish
-        if: ${{ !cancelled() && steps.readme.outcome == 'success' }}
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           git add feeds/ cache/ README.md
           bash .github/scripts/publish-feed-update.sh 'chore: update feeds'
+
+  source-health:
+    needs: update
+    if: needs.update.outputs.failed != '0'
+    runs-on: ubuntu-latest
+    permissions: {}
+    steps:
+      - name: Report failed sources independently of publication
+        env:
+          COUNT: ${{ needs.update.outputs.failed }}
+        run: |
+          echo "::error::$COUNT source checks failed. See the feed update summary for affected feeds."
+          exit 1

@@ -46,9 +46,39 @@ test("the directory exposes available RSS and Atom feeds and hides paused subscr
       expect(alternate).toHaveLength(1);
       expect(alternate.attr("href")).toBe(page(".rss-link").attr("href"));
     }
+    const home = load(readFileSync(join(site, "index.html"), "utf8"));
+    const map = load(readFileSync(join(site, "sitemap.xml"), "utf8"), { xml: true });
+    const urls = map("loc").toArray().map(el => map(el).text());
+    expect(urls).not.toContain("https://rss.funsites.app/sources/openai-com/");
+    expect(urls).not.toContain("https://rss.funsites.app/sources/share-google/");
+    expect(new Set(urls).size).toBe(urls.length);
+    expect(home("a[href='topics/ai-research/']").length).toBeGreaterThan(0);
+    for (const url of urls) {
+      const path = new URL(url).pathname;
+      const page = load(readFileSync(join(site, path, "index.html"), "utf8"));
+      expect(page("link[rel=canonical]").attr("href")).toBe(url);
+      expect(page("h1")).toHaveLength(1);
+      if (path.startsWith("/topics/")) {
+        const list = load(readFileSync(join(site, path, "feeds.opml"), "utf8"), { xml: true });
+        expect(page(".feed-row").length).toBeGreaterThan(0);
+        expect(list("outline")).toHaveLength(page(".feed-row").length);
+        expect(list(`outline[xmlUrl="${paused.url}"]`)).toHaveLength(0);
+        expect(page(".feed-row").text()).not.toContain("OpenAI News");
+      }
+      if (path.startsWith("/sources/")) {
+        const address = page(".address").text();
+        expect(address).toBe(new URL(page(".rss-link").attr("href")!, url).href);
+        expect(page("[data-copy]").attr("data-copy")).toBe(page(".rss-link").attr("href"));
+        if (path.includes("claude-code-releases")) expect(page(".provenance").text()).toContain("excludes prereleases");
+        if (path.includes("openclaw-releases")) expect(page(".provenance").text()).toContain("includes prereleases");
+      }
+    }
     for (const slug of ["groq-news", "paulgraham"]) {
-      expect(readFileSync(join(site, "feeds", `${slug}.xml`)))
-        .toEqual(readFileSync(join(repository, "feeds", `${slug}.xml`)));
+      const deployed = readFileSync(join(site, "feeds", `${slug}.xml`), "utf8");
+      expect(deployed).toContain(`href="https://rss.funsites.app/feeds/${slug}.xml" rel="self"`);
+      expect(deployed.replace("https://rss.funsites.app/feeds/",
+        "https://raw.githubusercontent.com/leontloveless/ai-rss-feeds/main/feeds/"))
+        .toEqual(readFileSync(join(repository, "feeds", `${slug}.xml`), "utf8"));
     }
   } finally {
     rmSync(fixture, { recursive: true, force: true });

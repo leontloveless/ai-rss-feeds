@@ -8,6 +8,8 @@ An open RSS directory for websites, publisher feeds, and GitHub releases. Find a
 
 Open a source in the directory and copy its RSS URL into your reader. To subscribe to the whole directory, download the OPML file and import it into your reader.
 
+Download a smaller OPML list for [AI research](https://rss.funsites.app/topics/ai-research/), [coding tools](https://rss.funsites.app/topics/coding-tools/), [open source](https://rss.funsites.app/topics/open-source/), [engineering blogs](https://rss.funsites.app/topics/engineering/) or [finance and markets](https://rss.funsites.app/topics/finance/).
+
 Publisher feeds use the original RSS or Atom URL. AI RSS Feeds hosts the feeds it generates from websites and GitHub releases.
 
 ## Request a feed
@@ -16,15 +18,15 @@ Check the directory first, then [submit a website, RSS or Atom feed, or GitHub r
 
 - Publisher feeds are verified and linked directly.
 - GitHub releases use the Releases API. The generated feed goes through a draft PR, and the workflow posts its subscription link after the PR merges and the public feed passes verification.
-- If a website has no discoverable feed, the request stays open. Maintainers can opt into agent-assisted parser generation for review.
+- If no single matching feed can be confirmed, the request stays open. Maintainers can opt into agent-assisted parser generation for review.
 
 ## Available feeds
 
-The tables show the number of stored entries for generated feeds. The [live directory](https://rss.funsites.app/#directory) shows update delays and the last successful check on each hosted source page.
+The tables show the number of stored entries for generated feeds. The [live directory](https://rss.funsites.app/#directory) shows update delays and the last successful check for each source with a recorded result.
 
 <!-- FEEDS_TABLE_START -->
 
-### Websites (21)
+### Websites (22)
 
 | Source | Feed | Entries |
 |------|------|--------|
@@ -34,7 +36,7 @@ The tables show the number of stored entries for generated feeds. The [live dire
 | [Claude Blog](https://claude.com/resources/articles) | [Subscribe](https://raw.githubusercontent.com/leontloveless/ai-rss-feeds/main/feeds/claude.xml) | 25 articles |
 | [blog.cloudflare.com](https://blog.cloudflare.com/tag/ai/) | [Subscribe](https://raw.githubusercontent.com/leontloveless/ai-rss-feeds/main/feeds/cloudflare-com.xml) | 20 articles |
 | [Composio Blog](https://composio.dev/blog) | [Subscribe](https://raw.githubusercontent.com/leontloveless/ai-rss-feeds/main/feeds/composio.xml) | 20 articles |
-| [Cursor Blog](https://cursor.com/blog) | [Subscribe](https://raw.githubusercontent.com/leontloveless/ai-rss-feeds/main/feeds/cursor-blog.xml) | 19 articles |
+| [Cursor Blog](https://cursor.com/blog) | [Subscribe](https://raw.githubusercontent.com/leontloveless/ai-rss-feeds/main/feeds/cursor-blog.xml) | 15 articles |
 | [The Batch \| DeepLearning.AI](https://www.deeplearning.ai/the-batch) | [Subscribe](https://raw.githubusercontent.com/leontloveless/ai-rss-feeds/main/feeds/deeplearning-ai.xml) | 16 articles |
 | [Google DeepMind Blog](https://deepmind.google/discover/blog/) | [Subscribe](https://raw.githubusercontent.com/leontloveless/ai-rss-feeds/main/feeds/deepmind-blog.xml) | 25 articles |
 | [El Fintualist](https://fintualist.com/chile/) | [Subscribe](https://raw.githubusercontent.com/leontloveless/ai-rss-feeds/main/feeds/fintualist.xml) | 50 articles |
@@ -42,26 +44,26 @@ The tables show the number of stored entries for generated feeds. The [live dire
 | [HumanLayer Blog](https://www.humanlayer.dev/blog) | [Subscribe](https://raw.githubusercontent.com/leontloveless/ai-rss-feeds/main/feeds/humanlayer.xml) | 13 articles |
 | [LevelUp](https://levelup.com) | [Subscribe](https://raw.githubusercontent.com/leontloveless/ai-rss-feeds/main/feeds/levelup.xml) | 2 articles |
 | [Mekong ASEAN](https://mekongasean.vn/) | [Subscribe](https://raw.githubusercontent.com/leontloveless/ai-rss-feeds/main/feeds/mekongasean.xml) | 2 articles |
-| [AI at Meta Blog](https://ai.meta.com/blog/) | [Subscribe](https://raw.githubusercontent.com/leontloveless/ai-rss-feeds/main/feeds/meta-ai.xml) | 4 articles |
+| [AI at Meta Blog](https://ai.meta.com/blog/) | [Subscribe](https://raw.githubusercontent.com/leontloveless/ai-rss-feeds/main/feeds/meta-ai.xml) | 5 articles |
+| [Monzo Blog](https://monzo.com/blog) | [Subscribe](https://raw.githubusercontent.com/leontloveless/ai-rss-feeds/main/feeds/monzo-blog.xml) | 15 articles |
 | [Paul Graham Essays](https://www.paulgraham.com/articles.html) | [Subscribe](https://raw.githubusercontent.com/leontloveless/ai-rss-feeds/main/feeds/paul-graham.xml) | 50 articles |
 | [Podcast AI要約｜投資・金融番組のポイント整理 — BigGo ファイナンス](https://finance.biggo.jp/podcast/episodes) | [Subscribe](https://raw.githubusercontent.com/leontloveless/ai-rss-feeds/main/feeds/podcast.xml) | 30 articles |
 | [Stability AI News](https://stability.ai/news) | [Subscribe](https://raw.githubusercontent.com/leontloveless/ai-rss-feeds/main/feeds/stability-ai.xml) | 20 articles |
 | [文匯報](https://www.wenweipo.com/) | [Subscribe](https://raw.githubusercontent.com/leontloveless/ai-rss-feeds/main/feeds/wenweipo.xml) | 13 articles |
 | [文匯香港](https://www.wenweipo.com/hongkong) | [Subscribe](https://raw.githubusercontent.com/leontloveless/ai-rss-feeds/main/feeds/wenweipo-hongkong.xml) | 15 articles |
-| [Windsurf Blog](https://windsurf.com/blog) | [Subscribe](https://raw.githubusercontent.com/leontloveless/ai-rss-feeds/main/feeds/windsurf.xml) | 50 articles |
+| [Devin Blog (formerly Windsurf)](https://devin.ai/blog) | [Subscribe](https://raw.githubusercontent.com/leontloveless/ai-rss-feeds/main/feeds/windsurf.xml) | 50 articles |
 
-### External RSS (9)
+### External RSS (8)
 
 | Source | Feed | Provider |
 |------|------|--------|
 | [Abnormal Returns](https://abnormalreturns.com/) | [Subscribe](https://abnormalreturns.com/feed/) | Publisher |
-| [booking.ai](https://booking.ai/) | [Subscribe](https://booking.ai/feed) | Publisher |
+| [Booking.com Machine Learning and Data Science Blog](https://booking.ai/) | [Subscribe](https://booking.ai/feed) | Publisher |
 | [The latest developer news & insights - The GitHub Blog](https://github.blog/news-insights/) | [Subscribe](https://github.blog/news-insights/feed/) | Publisher |
 | [Hugging Face - Blog](https://huggingface.co/blog) | [Subscribe](https://huggingface.co/blog/feed.xml) | Publisher |
-| [OffMedian Daily Signal Digest](https://offmedian.com/daily/feed.xml) | [Subscribe](https://offmedian.com/daily/feed.xml) | Publisher |
+| [OffMedian Daily Signal Digest](https://offmedian.com/daily) | [Subscribe](https://offmedian.com/daily/feed.xml) | Publisher |
 | [OpenAI News](https://openai.com/news/) | [Subscribe](https://openai.com/news/rss.xml) | Publisher |
-| [Engineering Blog](https://engineering.roku.com/) | [Subscribe](https://engineering.roku.com/feed) | Publisher |
-| [Monzo – It's time for a new kind of bank](https://share.google/DVO0e53D9NBLGntfT) | [Subscribe](https://monzo.com/feed.xml) | Publisher |
+| [Roku Engineering Blog](https://engineering.roku.com/) | [Subscribe](https://engineering.roku.com/feed) | Publisher |
 | [Table tennis teaching channel](https://www.youtube.com/@kakaluser) | [Subscribe](https://www.youtube.com/feeds/videos.xml?channel_id=UC9HfQ0MtTxlmPBE0MVEV-yg) | Publisher |
 
 ### GitHub Releases (10)
@@ -82,7 +84,7 @@ The tables show the number of stored entries for generated feeds. The [live dire
 
 ## How feeds update
 
-GitHub Actions schedules an hourly check for generated feeds. Successful updates are published to the repository and the website. When a source fails, the last available feed remains accessible and the directory flags the update delay. Publisher feeds deliver updates directly to your reader.
+GitHub Actions schedules hourly checks for hosted feeds and publisher feeds. Actual check times can vary. Successful updates are published to the repository and the website. When a source fails, the last available feed remains accessible and the directory flags the update delay. Publisher feeds deliver updates directly to your reader. The site previews up to five entries from the last successful check. A notice highlights unusually long gaps between posts.
 
 ## Contribute and maintain
 

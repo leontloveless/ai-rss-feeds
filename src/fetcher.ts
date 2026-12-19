@@ -90,6 +90,8 @@ export async function fetchGitHubAPI(
   return await res.text();
 }
 
+class SourceAccessDenied extends Error {}
+
 export async function fetchHTML(
   url: string,
   timeoutMs = DEFAULT_TIMEOUT,
@@ -112,17 +114,17 @@ export async function fetchHTML(
         const cfMitigated = res.headers.get("cf-mitigated");
         const dataDomeProtected = res.headers.has("x-datadome");
         if (res.status === 403 && cfMitigated) {
-          throw new Error(
+          throw new SourceAccessDenied(
             `HTTP 403 — site is protected by Cloudflare bot detection (cf-mitigated: ${cfMitigated}). This site cannot be scraped with static HTTP requests.`
           );
         }
         if (res.status === 403 && dataDomeProtected) {
-          throw new Error(
+          throw new SourceAccessDenied(
             "HTTP 403 — site is protected by DataDome bot detection. This site cannot be scraped with static HTTP requests."
           );
         }
         if (res.status === 403) {
-          throw new Error(
+          throw new SourceAccessDenied(
             "HTTP 403 Forbidden — access is blocked. This site cannot be scraped with static HTTP requests."
           );
         }
@@ -133,6 +135,7 @@ export async function fetchHTML(
     } catch (err) {
       if (err instanceof SourceCertificateError) throw err;
       lastError = err as Error;
+      if (err instanceof SourceAccessDenied) break;
       if (i < retries) {
         const wait = Math.min(2 ** i * 1000, 5000);
         await new Promise((r) => setTimeout(r, wait));
@@ -144,22 +147,19 @@ export async function fetchHTML(
 }
 
 /**
- * Check if a URL is reachable (HEAD request, follows redirects).
+ * Check reachability without downloading the article. Some servers reject HEAD.
  */
 export async function isReachable(
   url: string,
   timeoutMs = 10_000
 ): Promise<boolean> {
   try {
-    const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), timeoutMs);
-    const res = await fetchSource(url, {
-      method: "HEAD",
-      headers: HEADERS,
-      signal: controller.signal,
-      redirect: "follow",
-    }).finally(() => clearTimeout(timer));
-    return res.ok;
+    const init = { headers: HEADERS, signal: AbortSignal.timeout(timeoutMs) };
+    const head = await fetchSource(url, { ...init, method: "HEAD" });
+    if (![403, 405, 501].includes(head.status)) return head.ok;
+    const response = await fetchSource(url, { ...init, method: "GET" });
+    await response.body?.cancel();
+    return response.ok;
   } catch (error) {
     if (error instanceof SourceCertificateError) console.warn(`  ⚠️  ${error.message}`);
     return false;

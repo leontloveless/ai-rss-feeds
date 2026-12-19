@@ -29,6 +29,6 @@ export function subscriptionFor(config: FeedConfig, siteLink?: string) {
   }
   const href = config.rssExtraction.feedUrl;
   const paused = config.subscriptionPaused === true;
-  const sourceUrl = paused && normalizeUrl(config.url) === normalizeUrl(href) ? undefined : config.url;
+  const sourceUrl = normalizeUrl(config.url) === normalizeUrl(href) ? undefined : config.url;
   return { href, sourceUrl, paused };
 }

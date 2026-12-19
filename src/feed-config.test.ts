@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { parseFeedConfig } from "./feed-config.js";
+import { checkUpstream, parseFeedConfig } from "./feed-config.js";
 
 const fields = {
   name: "example",
@@ -28,4 +28,14 @@ test("the chosen parser mode determines which fields are required", () => {
     .toThrow("Invalid config (example.json): rssExtraction must be an object");
   expect(() => parseFeedConfig({ ...fields, parserMode: "json" }, "model response"))
     .toThrow("Invalid config (model response): jsonExtraction must be an object");
+});
+
+test("a native feed cannot duplicate a mirrored upstream after URL normalization", () => {
+  const upstreams = new Map<string, string>();
+  const url = "https://example.com/feed?channel_id=a";
+  checkUpstream({ ...fields, parserMode: "rss", rssExtraction: { feedUrl: url } }, upstreams);
+  const native = { ...fields, name: "other", parserMode: "external" as const };
+  expect(() => checkUpstream({ ...native, rssExtraction: { feedUrl: url + "&utm_source=test" } }, upstreams))
+    .toThrow("already registered by example");
+  checkUpstream({ ...native, rssExtraction: { feedUrl: "https://example.com/feed?channel_id=b" } }, upstreams);
 });

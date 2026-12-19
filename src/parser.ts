@@ -121,11 +121,12 @@ function parseWithDateFns(raw: string, format: string): Date | undefined {
   return undefined;
 }
 
-function parseEmbeddedDate(raw: string): Date | undefined {
+function parseEmbeddedDate(raw: string, exact = false): Date | undefined {
   for (const { regex, formats } of DATE_TEXT_PATTERNS) {
     regex.lastIndex = 0;
     const matches = raw.match(regex) ?? [];
     for (const match of matches) {
+      if (exact && match !== raw) continue;
       for (const format of formats) {
         const parsed = parseWithDateFns(match, format);
         if (parsed) return asUtcDateOnly(parsed);
@@ -135,24 +136,36 @@ function parseEmbeddedDate(raw: string): Date | undefined {
   return undefined;
 }
 
-function parseDate(raw: string, format?: string): Date | undefined {
-  if (!raw) return undefined;
+export function parsePublicationDate(raw: string, format?: string): Pick<Article, "date" | "dateMonth"> {
   const trimmed = raw.trim();
+  if (!trimmed || /^\d{4}$/.test(trimmed)) return {};
+
+  // Native Date invents day 1 for month-only labels such as "December 2026".
+  if (/^(?:[a-z]+\.?,?\s+\d{4}|\d{4}\s+[a-z]+\.?|\d{4}[-/]\d{1,2}|\d{1,2}[-/]\d{4})$/i.test(trimmed)) {
+    const normalized = trimmed.replace(/[.,]/g, "").replace("/", "-");
+    for (const pattern of ["MMMM yyyy", "MMM yyyy", "yyyy-M", "M-yyyy", "yyyy MMMM", "yyyy MMM"]) {
+      const month = parseWithDateFns(normalized, pattern);
+      if (month) return { dateMonth: asUtcDateOnly(month).toISOString().slice(0, 7) };
+    }
+    return {};
+  }
 
   // Try explicit format first
   if (format) {
     const parsed = parseWithDateFns(trimmed, format);
     if (parsed) {
       const formatTokens = format.replace(/'(?:[^']|'')*'/g, "");
-      return /[aAbBhHKkmspStTxXzO]/.test(formatTokens) ? parsed : asUtcDateOnly(parsed);
+      return { date: /[aAbBhHKkmspStTxXzO]/.test(formatTokens) ? parsed : asUtcDateOnly(parsed) };
     }
   }
 
-  // Try native Date parsing
-  const d = new Date(trimmed);
-  if (isValidDate(d)) return d;
+  // Plain calendar dates must not shift a day with the machine's local timezone.
+  const calendar = parseEmbeddedDate(trimmed, true);
+  if (calendar) return { date: calendar };
 
-  return parseEmbeddedDate(trimmed);
+  // Preserve exact timestamps with an explicit offset.
+  const d = new Date(trimmed);
+  return { date: isValidDate(d) ? d : parseEmbeddedDate(trimmed) };
 }
 
 /**
@@ -576,6 +589,7 @@ export function validateSelectorSyntax(config: FeedConfig): string[] {
 
   if (config.parserMode === undefined || config.parserMode === "css") {
     check("selectors.articleList", config.selectors.articleList);
+    if (config.selectors.requiredLinks) check("selectors.requiredLinks", config.selectors.requiredLinks);
     if (config.selectors.articleItem) check("selectors.articleItem", config.selectors.articleItem, "relative");
     check("selectors.title", config.selectors.title, "relative");
     if (config.selectors.date) check("selectors.date", config.selectors.date, "relative");
@@ -643,10 +657,10 @@ export async function parseArticles(html: string, config: FeedConfig): Promise<A
     if (!link) return; // skip entries without links
 
     // Extract date (optional)
-    let date: Date | undefined;
+    let publication: Pick<Article, "date" | "dateMonth"> = {};
     if (selectors.date) {
       const dateRaw = extractText($el.find(selectors.date), ".");
-      date = parseDate(dateRaw, config.dateFormat);
+      publication = parsePublicationDate(dateRaw, config.dateFormat);
     }
 
     // Extract description (optional)
@@ -655,14 +669,26 @@ export async function parseArticles(html: string, config: FeedConfig): Promise<A
       description = extractText($el.find(selectors.description), ".");
     }
 
-    articles.push({ title, link, date, description });
+    articles.push({ title, link, ...publication, description });
   });
 
   // Deduplicate by link (some sites render HTML twice for SSR/hydration)
   const seen = new Set<string>();
-  return articles.filter(a => {
+  const unique = articles.filter(a => {
     if (seen.has(a.link)) return false;
     seen.add(a.link);
     return true;
   });
+
+  if (selectors.requiredLinks) {
+    const required = new Set<string>();
+    $(selectors.requiredLinks).each((_, el) => {
+      const href = $(el).attr("href");
+      if (href) required.add(resolveUrl(href, selectors.link.prefix, config.url));
+    });
+    if (!required.size) throw new Error("selectors.requiredLinks matched no article links");
+    const missing = [...required].filter(link => !seen.has(link));
+    if (missing.length) throw new Error(`Extraction missed ${missing.length}/${required.size} required article links`);
+  }
+  return unique;
 }

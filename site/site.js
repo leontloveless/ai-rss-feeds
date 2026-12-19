@@ -35,6 +35,7 @@ if (controls) {
   }
 
   let filter = "all";
+  let noMatchTimer;
   const update = () => {
     const terms = search.value.toLowerCase().trim().split(/\s+/).filter(Boolean);
     let count = 0;
@@ -46,6 +47,10 @@ if (controls) {
     }
     results.textContent = `${count} ${count === 1 ? "feed" : "feeds"}`;
     empty.hidden = count > 0;
+    clearTimeout(noMatchTimer);
+    if (!count && terms.length) {
+      noMatchTimer = setTimeout(() => window.trackFeedEvent?.("search_no_results"), 800);
+    }
   };
   const selectFilter = (kind) => {
     filter = kind;
@@ -69,6 +74,10 @@ if (controls) {
   controls.hidden = false;
 }
 
+// Show the actual subscription target on local previews and subpath deployments too.
+const address = document.querySelector(".address");
+if (address) address.textContent = address.href;
+
 const copyStatus = document.querySelector("#copy-status");
 let clearStatus;
 for (const button of document.querySelectorAll("[data-copy]")) {
@@ -77,9 +86,10 @@ for (const button of document.querySelectorAll("[data-copy]")) {
     clearTimeout(clearStatus);
     try {
       await navigator.clipboard.writeText(new URL(button.dataset.copy, document.baseURI).href);
-      copyStatus.textContent = "RSS link copied.";
+      copyStatus.textContent = "Feed link copied.";
+      window.trackFeedEvent?.("feed_copy");
     } catch {
-      copyStatus.textContent = "Copy unavailable. Open RSS to copy its address.";
+      copyStatus.textContent = "Copy unavailable. Open the feed to copy its address.";
     }
     clearStatus = setTimeout(() => { copyStatus.textContent = ""; }, 4000);
   });

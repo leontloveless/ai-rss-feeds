@@ -44,7 +44,19 @@ export async function inspectNativeFeed(rawUrl: string) {
     throw new Error(`Failed to fetch ${url}: HTTP ${response.status}`);
   }
   const feed = await parsePublishedFeed(await response.text());
-  return { url: httpUrl(response.url || url).href, itemCount: feed.items.length };
+  const preview = [];
+  for (const item of feed.items) {
+    const link = URL.parse(item.link ?? "");
+    if (!link || !["http:", "https:"].includes(link.protocol) || !item.title?.trim()) continue;
+    const time = Date.parse(item.isoDate ?? item.pubDate ?? "");
+    preview.push({
+      title: item.title.trim().slice(0, 500),
+      link: link.href,
+      date: Number.isFinite(time) ? new Date(time).toISOString() : undefined,
+    });
+  }
+  preview.sort((a, b) => (b.date ?? "").localeCompare(a.date ?? ""));
+  return { url: httpUrl(response.url || url).href, itemCount: feed.items.length, preview: preview.slice(0, 5) };
 }
 
 if (import.meta.main) {

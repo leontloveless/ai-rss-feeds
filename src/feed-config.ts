@@ -1,6 +1,7 @@
 import { readFileSync, readdirSync } from "node:fs";
 import { basename, join } from "node:path";
 import { validateSelectorSyntax } from "./parser.js";
+import { normalizeUrl } from "./subscription.js";
 import type { FeedConfig } from "./types.js";
 
 type Fields = Record<string, unknown>;
@@ -37,6 +38,7 @@ function requireHttpUrl(value: unknown, field: string): void {
 function validateCss(config: Fields): void {
   const selectors = object(config.selectors, "selectors");
   nonEmptyString(selectors.articleList, "selectors.articleList");
+  if (selectors.requiredLinks !== undefined) nonEmptyString(selectors.requiredLinks, "selectors.requiredLinks");
   nonEmptyString(selectors.title, "selectors.title");
   if (selectors.articleItem !== undefined) {
     nonEmptyString(selectors.articleItem, "selectors.articleItem");
@@ -157,13 +159,23 @@ export function readFeedConfig(filePath: string): FeedConfig {
   return config;
 }
 
+export function checkUpstream(config: FeedConfig, upstreams: Map<string, string>): void {
+  if (config.parserMode !== "external" && config.parserMode !== "rss") return;
+  const key = normalizeUrl(config.rssExtraction.feedUrl);
+  const existing = upstreams.get(key);
+  if (existing) throw new Error(`rssExtraction.feedUrl is already registered by ${existing}`);
+  upstreams.set(key, config.name);
+}
+
 if (import.meta.main) {
   const configDir = join(import.meta.dir, "..", "configs");
   const files = readdirSync(configDir).filter((name) => name.endsWith(".json")).sort();
   let errors = 0;
+  const upstreams = new Map<string, string>();
   for (const file of files) {
     try {
       const config = readFeedConfig(join(configDir, file));
+      checkUpstream(config, upstreams);
       const selectorErrors = validateSelectorSyntax(config);
       if (selectorErrors.length > 0) throw new Error(selectorErrors.join("\n  "));
     } catch (error) {

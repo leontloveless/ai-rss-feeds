@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { parseArticles } from "./parser.js";
+import { parseArticles, parsePublicationDate } from "./parser.js";
 
 const config = {
   name: "example",
@@ -11,6 +11,14 @@ const config = {
 
 const firstPost = '<article><h2>First</h2><a href="/first">Read</a></article>';
 const secondPost = '<article><h2>Second</h2><a href="/second">Read</a></article>';
+
+test("calendar labels keep their precision while timestamp offsets remain intact", () => {
+  for (const month of ["December 2026", "Dec. 2026", "2026 December", "2026-12", "12/2026"]) {
+    expect(parsePublicationDate(month)).toEqual({ dateMonth: "2026-12" });
+  }
+  expect(parsePublicationDate("Nov 13, 2026").date?.toISOString()).toBe("2026-11-13T00:00:00.000Z");
+  expect(parsePublicationDate("2026-11-13T02:00:00+08:00").date?.toISOString()).toBe("2026-11-12T18:00:00.000Z");
+});
 
 test("a CSS entry selector preserves the last remaining article", async () => {
   const [first] = await parseArticles(firstPost + secondPost, config);
