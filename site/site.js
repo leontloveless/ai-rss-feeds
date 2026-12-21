@@ -18,7 +18,7 @@ function dismiss(panel, focus = false) {
   if (focus) panel.querySelector("summary").focus();
 }
 
-menu.hidden = false;
+menu.disabled = false;
 menu.addEventListener("click", () => {
   menu.setAttribute("aria-expanded", String(menu.getAttribute("aria-expanded") !== "true"));
 });
@@ -52,7 +52,7 @@ for (const button of document.querySelectorAll("[data-copy]")) {
   let timeout;
   const label = button.querySelector("span");
   const original = label.textContent;
-  button.hidden = false;
+  button.disabled = false;
   button.addEventListener("click", async () => {
     try {
       await navigator.clipboard.writeText(button.dataset.address);
@@ -103,7 +103,7 @@ function enableSelection(rows, catalog) {
   const toggle = byId("select-mode");
   const exportSelection = byId("download-selection");
   let selecting = false;
-  toggle.hidden = false;
+  toggle.disabled = false;
   toggle.addEventListener("click", () => {
     selecting = !selecting;
     save();
@@ -201,11 +201,12 @@ function enableSelection(rows, catalog) {
 }
 
 function enableUpdates() {
+  const panel = byId("updates");
   const scope = byId("update-scope");
   const toggle = byId("more-stories");
   const rows = [...byId("story-list").children];
   const compact = matchMedia("(max-width: 959px)");
-  const preview = 4;
+  const preview = Number(panel.dataset.compactLimit);
   let expanded = false;
   function render() {
     const filter = scope?.value ?? "all";
@@ -224,7 +225,7 @@ function enableUpdates() {
     toggle.querySelector("span").textContent = expanded ? "Show fewer" : `Show all ${count} updates`;
   }
   if (scope) {
-    scope.parentElement.hidden = false;
+    scope.disabled = false;
     scope.addEventListener("change", () => {
       expanded = false;
       render();
@@ -237,7 +238,6 @@ function enableUpdates() {
   });
   function adapt() {
     // Keep keyboard traversal in the same order as the visible columns.
-    const panel = byId("updates");
     const layout = panel.parentElement;
     if (compact.matches && layout.firstElementChild !== panel) layout.prepend(panel);
     if (!compact.matches && layout.lastElementChild !== panel) layout.append(panel);
@@ -246,6 +246,8 @@ function enableUpdates() {
   compact.addEventListener("change", adapt);
   window.addEventListener("pageshow", adapt);
   adapt();
+  panel.removeAttribute("data-initial");
+  toggle.disabled = false;
 }
 
 function enableDirectory() {
@@ -407,8 +409,8 @@ function enableDirectory() {
   });
   window.addEventListener("pageshow", update);
   update();
-  form.hidden = false;
-  document.querySelector(".directory-controls").hidden = false;
+  input.disabled = false;
+  document.querySelector(".directory-controls").inert = false;
 }
 
 if (byId("feed-list")) enableDirectory();

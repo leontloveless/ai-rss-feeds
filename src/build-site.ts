@@ -124,7 +124,7 @@ function page(
   <header class="masthead">
     <div class="shell masthead-inner">
       <a class="brand" href="${prefix || "./"}"><span>${icon("rss")}</span>AI RSS Feeds</a>
-      <button id="nav-toggle" class="icon-link" aria-controls="main-nav" aria-expanded="false" aria-label="Menu" hidden>${icon("menu")}${icon("close")}</button>
+      <button id="nav-toggle" class="icon-link" aria-controls="main-nav" aria-expanded="false" aria-label="Menu" disabled>${icon("menu")}${icon("close")}</button>
       <nav class="main-nav" id="main-nav" aria-label="Main">
         <a href="${prefix}#updates">Latest</a>
         <a href="${prefix}#directory"${!prefix ? ' aria-current="page"' : ""}>Directory</a>

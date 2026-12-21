@@ -122,7 +122,7 @@ export function rssActions(source: Source, prefix: string): string {
   const title = esc(source.label);
   const format = feedFormat(source);
   return `<span class="rss-actions">
-    <button class="copy-button" type="button" data-copy="${href}" data-address="${esc(source.address)}" title="Copy ${format} address" aria-label="Copy ${format} for ${title}" hidden>
+    <button class="copy-button" type="button" data-copy="${href}" data-address="${esc(source.address)}" title="Copy ${format} address" aria-label="Copy ${format} for ${title}" disabled>
       ${icon("copy")}${icon("check")}<span>Copy ${format}</span>
     </button>
     <a class="rss-link icon-link" href="${href}" aria-label="Open ${format} for ${title}" title="Open ${format} feed">${icon("external")}</a>
@@ -166,10 +166,10 @@ function row(source: Source, prefix: string) {
 }
 
 export function searchBox() {
-  return `<form id="feed-search" role="search" hidden>
+  return `<form id="feed-search" role="search">
     <label for="search" class="visually-hidden">Search feeds</label>
     ${icon("search")}
-    <input id="search" type="search" placeholder="Search name, topic or URL" autocomplete="off" autocapitalize="none" spellcheck="false" aria-controls="feed-list" aria-keyshortcuts="/">
+    <input id="search" type="search" disabled placeholder="Search name, topic or URL" autocomplete="off" autocapitalize="none" spellcheck="false" aria-controls="feed-list" aria-keyshortcuts="/">
     <kbd aria-hidden="true">/</kbd>
     <button type="button" id="clear-query" class="icon-link" aria-label="Clear search" hidden>${icon("close")}</button>
   </form>`;
@@ -199,12 +199,12 @@ export function directory(sources: Source[], catalog: Source[], topic?: Topic) {
         <span id="results" role="status">${sources.length} feeds</span>
       </div>
       <div class="exports">
-        <button class="button select-toggle" id="select-mode" aria-pressed="false" hidden>${icon("select")}<span>Select feeds</span></button>
+        <button class="button select-toggle" id="select-mode" aria-pressed="false" disabled>${icon("select")}<span>Select feeds</span></button>
         <a id="download-all" class="button button-outline" href="feeds.opml" download="${topic?.id ?? "feeds"}.opml" title="Download all ${active.length} subscriptions">${icon("download")}Export OPML (${active.length})</a>
         <button id="download-results" class="button button-outline" hidden>${icon("download")}<span></span></button>
       </div>
     </div>
-    <div class="directory-controls" hidden>
+    <div class="directory-controls" inert>
       <div class="filter-list" role="group" aria-label="Content type">
         ${types.map(type => `<button type="button" class="filter" data-filter="${type}" aria-label="${typeNames[type] ?? "All feeds"}" aria-controls="feed-list" aria-pressed="${!type}">${typeNames[type] ?? "All"}</button>`).join("")}
       </div>

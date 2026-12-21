@@ -91,26 +91,7 @@ jobs:
         env:
           REVISION: ${{ steps.revision.outputs.sha }}
         shell: bash
-        run: |
-          deployed=""
-          for attempt in {1..12}; do
-            deployed=$(curl -fsS --max-time 10 "$SITE_URL/revision.txt?revision=$REVISION" 2>/dev/null || true)
-            if [[ "$deployed" == "$REVISION" ]]; then break; fi
-            sleep 5
-          done
-          [[ "$deployed" == "$REVISION" ]]
-          curl -fsS --max-time 20 "$SITE_URL/?revision=$REVISION" | cmp dist/site/index.html -
-          curl -fsS --max-time 20 "$SITE_URL/favicon.ico?revision=$REVISION" | cmp dist/site/favicon.ico -
-          curl -fsS --max-time 20 "$SITE_URL/sitemap.xml?revision=$REVISION" | cmp dist/site/sitemap.xml -
-          curl -fsS --max-time 20 "$SITE_URL/robots.txt" | grep -Fx "Sitemap: $SITE_URL/sitemap.xml"
-          curl -fsS --max-time 20 "$SITE_URL/feeds.opml?revision=$REVISION" | cmp dist/site/feeds.opml -
-          for path in health.json topics/ai-research/feeds.opml topics/ai-research/ sources/monzo-blog/; do
-            file="${path%/}"
-            if [[ "$path" == */ ]]; then file="$file/index.html"; fi
-            curl -fsS --max-time 20 "$SITE_URL/$path?revision=$REVISION" | cmp "dist/site/$file" -
-          done
-          feed=$(find dist/site/feeds -name '*.xml' -type f -print -quit)
-          curl -fsS --max-time 20 "$SITE_URL/${feed#dist/site/}?revision=$REVISION" | cmp "$feed" -
+        run: bash .github/scripts/verify-site-deployment.sh
       - name: Report the serving revision
         env:
           REVISION: ${{ steps.revision.outputs.sha }}

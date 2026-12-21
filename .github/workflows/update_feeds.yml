@@ -20,6 +20,7 @@ jobs:
     timeout-minutes: 40
     outputs:
       failed: ${{ steps.update.outputs.failed }}
+      known_source_block: ${{ steps.update.outputs.known_source_block }}
     steps:
       - uses: actions/checkout@v6
       - uses: oven-sh/setup-bun@v2
@@ -54,6 +55,11 @@ jobs:
       - name: Report failed sources independently of publication
         env:
           COUNT: ${{ needs.update.outputs.failed }}
+          KNOWN_SOURCE_BLOCK: ${{ needs.update.outputs.known_source_block }}
         run: |
-          echo "::error::$COUNT source checks failed. See the feed update summary for affected feeds."
-          exit 1
+          if [[ "$KNOWN_SOURCE_BLOCK" == true ]]; then
+            echo "::warning::DeepLearning.AI returned its known HTTP 403 challenge. The last successful RSS remains available. See the feed update summary."
+          else
+            echo "::error::$COUNT source checks failed. See the feed update summary for affected feeds."
+            exit 1
+          fi

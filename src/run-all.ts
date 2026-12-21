@@ -88,7 +88,8 @@ async function main() {
   const quiet = results.filter(result => result.status === "passed" && result.quiet).map(result => result.name);
   if (quiet.length) console.warn("No recent dated entries. Compare with the publisher:", quiet.join(", "));
   const skipped = results.filter(result => result.status === "skipped").length;
-  const summary = `Results: ${results.length - failed.length - skipped} success, ${failed.length} failed, ${skipped} skipped`;
+  const passed = results.length - failed.length - skipped;
+  const summary = `Results: ${passed} success, ${failed.length} failed, ${skipped} skipped`;
   console.log(`\n📊 ${summary}`);
 
   if (!validateOnly && process.env.GITHUB_STEP_SUMMARY) {
@@ -107,7 +108,14 @@ async function main() {
     writeFileSync(join(cache, "_batch.json"), JSON.stringify(batch, null, 2) + "\n");
   }
   if (!validateOnly && process.env.GITHUB_OUTPUT) {
-    appendFileSync(process.env.GITHUB_OUTPUT, `completed=true\nfailed=${failed.length}\n`);
+    const [failure] = failed;
+    const knownSourceBlock = failed.length === 1 && passed > 0 && failure.status === "failed" &&
+      failure.name === "deeplearning-ai" &&
+      failure.reason.startsWith("Failed to fetch https://www.deeplearning.ai/the-batch: HTTP 403 — ") &&
+      failure.reason.includes("(cf-mitigated: challenge)") &&
+      existsSync(join(FEEDS_DIR, "deeplearning-ai.xml")) &&
+      Boolean(loadSnapshot("deeplearning-ai")?.lastSuccess);
+    appendFileSync(process.env.GITHUB_OUTPUT, `completed=true\nfailed=${failed.length}\nknown_source_block=${knownSourceBlock}\n`);
   }
   if (failed.length > 0) process.exitCode = 1;
 }
