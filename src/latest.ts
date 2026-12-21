@@ -3,6 +3,7 @@ import { icon } from "./icons.js";
 
 interface Story { entry: Entry; source: Source }
 const limit = 12;
+const compactLimit = 4;
 const scopes = [
   ["tech", "AI & tech"],
   ["all", "All sources"],
@@ -27,7 +28,7 @@ export function newestBySource(sources: Source[]): Story[] {
   });
 }
 
-function story({ entry, source }: Story, prefix: string, groups: string[], visible: boolean, firstOfDay: boolean) {
+function story({ entry, source }: Story, prefix: string, groups: string[], visible: boolean, firstOfDay: boolean, beyondPreview: boolean) {
   const publisher = source.label;
   const version = source.type === "Release"
     ? entry.title.toLowerCase().startsWith(source.label.toLowerCase() + " ")
@@ -37,7 +38,7 @@ function story({ entry, source }: Story, prefix: string, groups: string[], visib
     ? entry.excerpt : undefined;
   const label = excerpt && version.length < 27 ? `${publisher} ${version}` : publisher;
   const headline = excerpt ?? (version ? `${publisher} ${version}` : entry.title);
-  return `<li data-scopes="${groups.join(" ")}"${visible ? "" : " hidden"}${firstOfDay ? " data-day-start" : ""}>
+  return `<li data-scopes="${groups.join(" ")}"${visible ? "" : " hidden"}${firstOfDay ? " data-day-start" : ""}${beyondPreview ? " data-beyond-preview" : ""}>
     ${renderDate(entry.date, false)}
     <div class="story-meta">
       <a href="${prefix}${sourcePath(source.slug)}">${mark(source, prefix)}<span>${esc(label)}</span></a>
@@ -74,28 +75,32 @@ export function latestPanel(sources: Source[], prefix = "") {
   });
   const [initial] = available[0];
   let previousDay = "";
+  let visibleCount = 0;
   const cards = items.map(item => {
     const groups = available.filter(([id]) => collections[id].includes(item)).map(([id]) => id);
     if (!groups.length) return "";
     const visible = groups.includes(initial);
     const day = item.entry.date!.slice(0, 10);
     const firstOfDay = visible && previousDay !== day;
-    if (visible) previousDay = day;
-    return story(item, prefix, groups, visible, firstOfDay);
+    if (visible) {
+      previousDay = day;
+      visibleCount++;
+    }
+    return story(item, prefix, groups, visible, firstOfDay, visible && visibleCount > compactLimit);
   });
-  return `<section id="updates" class="latest" aria-labelledby="latest-title">
+  return `<section id="updates" class="latest" aria-labelledby="latest-title" data-compact-limit="${compactLimit}" data-initial>
     <div class="latest-heading">
       <h2 id="latest-title">Latest updates</h2>
-      ${available.length > 1 ? `<label class="latest-scope" hidden>
-        <select id="update-scope" aria-label="Updates from" aria-controls="story-list">
+      ${available.length > 1 ? `<label class="latest-scope">
+        <select id="update-scope" disabled aria-label="Updates from" aria-controls="story-list">
           ${available.map(([id, title]) => `<option value="${id}">${title}</option>`).join("")}
         </select>${icon("down")}
       </label>` : ""}
     </div>
     <ul id="story-list">${cards.join("")}</ul>
     <div class="story-tools">
-      <button class="text-button" id="more-stories" aria-controls="story-list" aria-expanded="false" hidden>
-        <span>More updates</span>${icon("down")}
+      <button class="text-button" id="more-stories" aria-controls="story-list" aria-expanded="false" disabled${visibleCount > compactLimit ? "" : " hidden"}>
+        <span>Show all ${visibleCount} updates</span>${icon("down")}
       </button>
       <a href="#directory">Browse feeds ${icon("arrow")}</a>
     </div>
