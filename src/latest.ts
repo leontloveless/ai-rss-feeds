@@ -5,8 +5,8 @@ interface Story { entry: Entry; source: Source }
 const limit = 12;
 const compactLimit = 4;
 const scopes = [
-  ["tech", "AI & tech"],
   ["all", "All sources"],
+  ["tech", "AI & tech"],
   ["articles", "Articles"],
   ["releases", "Releases"],
 ] as const;

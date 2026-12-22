@@ -24,12 +24,15 @@ test("Latest skips paused, unavailable, duplicate and undated items and orders b
   expect(latestPanel([withoutDate])).toBe("");
 });
 
-test("homepage leads with technology and preserves the full releases option separately", () => {
+test("homepage defaults to all sources and retains technology and release filters", () => {
   const first = fixture("openclaw-releases", "Release", "2026-12-18T15:00:00Z");
   first.entries[0].excerpt = "New <model> & tools";
   const sources = [first, fixture("claude-code-releases", "Release"), fixture("openai-com", "News"), fixture("other", "News")];
   const $ = load(latestPanel(sources));
-  expect($("#story-list li:not([hidden])")).toHaveLength(2);
+  expect($("#update-scope").val()).toBe("all");
+  expect($('#update-scope option[value="tech"]').text()).toBe("AI & tech");
+  expect($("#story-list li:not([hidden])")).toHaveLength(4);
+  expect($("li[data-scopes~=tech]")).toHaveLength(2);
   expect($("li[data-scopes~=releases]")).toHaveLength(2);
   expect($("li[data-scopes~=all]")).toHaveLength(4);
   expect($("li[data-scopes~=articles]")).toHaveLength(2);
@@ -56,6 +59,6 @@ test("the static timeline labels each visible UTC day once, independent of hidde
   const $ = load(latestPanel(sources));
   expect($("#story-list li[data-day-start] time").toArray().map(el => $(el).text())).toEqual(["Dec 19", "Dec 18"]);
   expect($("#story-list li[hidden][data-day-start]")).toHaveLength(0);
-  expect($("#story-list li[data-day-start]").first().find(".story-meta a").attr("href")).toBe("sources/anthropic/");
+  expect($("#story-list li[data-day-start]").first().find(".story-meta a").attr("href")).toBe("sources/other/");
   expect($("#story-list li time[datetime]")).toHaveLength(4);
 });
