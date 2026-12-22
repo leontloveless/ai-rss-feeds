@@ -1,4 +1,4 @@
-import { enrichDates } from "./date-enricher.js";
+import { enrichDates, type DateLoader } from "./date-enricher.js";
 import { fetchGitHubAPI, fetchHTML } from "./fetcher.js";
 import { renderRSS, selectFeedItems } from "./generator.js";
 import { parseArticles, validateSelectorSyntax } from "./parser.js";
@@ -20,7 +20,7 @@ interface PreparationOptions {
   publishedXml?: string;
   baseline?: Snapshot | null;
   checkLink?: (url: string) => Promise<boolean>;
-  loadDate?: (article: Article) => Promise<Date | undefined>;
+  loadDate?: DateLoader;
 }
 
 type Preparation =
@@ -42,9 +42,10 @@ export async function prepareFeed(config: FeedConfig, options: PreparationOption
   const extracted = validateQuick(articles);
   if (!extracted.valid) return { stage: "extract", reason: extracted.errors.join("; "), articles };
 
-  if (config.parserMode !== "rss" && config.parserMode !== "github-releases") {
-    articles = await enrichDates(articles, options.loadDate);
-  }
+  const usesDetailDates = config.parserMode !== "rss" && config.parserMode !== "github-releases";
+  const needsEnrichment = usesDetailDates &&
+    articles.filter(article => !article.date && !article.dateMonth).length > articles.length / 2;
+  const dateWarnings: string[] = [];
   try {
     const issued = new Map<string, string>();
     if (options.publishedXml !== undefined) {
@@ -58,17 +59,24 @@ export async function prepareFeed(config: FeedConfig, options: PreparationOption
         const date = new Date(isoDate);
         if (Number.isFinite(date.getTime()) && date.toUTCString() !== placeholder) dates.set(link, date);
       }
-      // A detail page can fail or move beyond the lookup limit on the next refresh.
-      // Keep explicit month-only labels instead of reviving a synthetic first of the month.
       for (const article of articles) {
-        if (!article.date && !article.dateMonth) article.date = dates.get(article.link);
+        const previousDate = dates.get(article.link);
+        // Keep explicit month-only labels instead of reviving a synthetic first of the month.
+        if (!previousDate || article.dateMonth) continue;
+        if (!article.date) {
+          article.date = previousDate;
+        } else if (usesDetailDates && article.date.getTime() !== previousDate.getTime()) {
+          dateWarnings.push(`Publication date changed for ${article.link}; kept ${previousDate.toISOString()} (list reported ${article.date.toISOString()}).`);
+          article.date = previousDate;
+        }
       }
     }
+    if (needsEnrichment) articles = await enrichDates(articles, options.loadDate);
     const published = selectFeedItems(articles);
     const xml = renderRSS(published, config, issued);
     const verified = await validatePublication(articles, published, xml, options.baseline ?? null, options.checkLink);
     if (!verified.valid) return { stage: "verify", reason: verified.errors.join("; "), articles };
-    return { xml, articles, publishedCount: published.length, warnings: [...extracted.warnings, ...verified.warnings] };
+    return { xml, articles, publishedCount: published.length, warnings: [...extracted.warnings, ...dateWarnings, ...verified.warnings] };
   } catch (error) {
     return { stage: "verify", reason: (error as Error).message, articles };
   }
