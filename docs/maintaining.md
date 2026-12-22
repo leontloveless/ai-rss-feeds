@@ -79,7 +79,7 @@ Use `selectors.requiredLinks` to independently identify the anchors that must ap
 
 1. **Structure**: articles ≥ 1, titles non-empty & < 500 chars, valid absolute URLs
 2. **Deduplication**: no duplicate links
-3. **Dates**: reject invalid dates and warn on range or order issues. Keep trustworthy historical dates for matching links. Show month-only labels on the website and omit unknown RSS dates. Capture first observation separately for undated entries.
+3. **Dates**: reject invalid dates and warn on range or order issues. For generated website feeds, reuse the published date for the same link before requesting the detail page. Keep that date and report a warning if the listing disagrees. When most listing entries lack dates, check up to 20 of those still missing dates after reuse. Use explicitly published metadata for the current article or a publication time marked in its article element. Show month-only labels on the website and omit unknown RSS dates. Capture first observation separately for undated entries.
 4. **Link reachability**: sample the first three published items. Require at least one reachable item and at most one failure. Confirm unsupported HEAD requests with GET.
 5. **XML validity**: parse the published XML and compare its item count, links, GUIDs and dates with the selected window
 6. **Regression**: warn on a count change over 50% or more than 30% missing links. Block a loss of over half the entries combined with over half the known links missing.

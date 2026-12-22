@@ -117,3 +117,51 @@ test("a collapsed list fails verification but a full news turnover is allowed", 
   });
   expect(turnover).toMatchObject({ publishedCount: 50 });
 });
+
+test("reuses issued dates before spending the detail lookups on new entries", async () => {
+  const prior = await prepareFeed(config, {
+    source: card("old", "2026-12-20") + card("older", "2026-11-02"),
+    checkLink: reachable,
+  });
+  if ("reason" in prior) throw new Error(prior.reason);
+  const lookups: string[] = [];
+  const next = await prepareFeed(config, {
+    source: card("old") + card("new") + card("older"),
+    publishedXml: prior.xml.replace("<guid>https://groq.com/old</guid>", '<guid isPermaLink="false">issued-old</guid>'),
+    checkLink: reachable,
+    loadDate: async ({ link }) => {
+      lookups.push(link);
+      return new Date("2026-12-21T23:30:00-05:00");
+    },
+  });
+  if ("reason" in next) throw new Error(next.reason);
+  expect(lookups).toEqual(["https://groq.com/new"]);
+  const { items } = await new RSSParser().parseString(next.xml);
+  expect(items.map(({ guid, isoDate }) => [guid, isoDate])).toEqual([
+    ["https://groq.com/new", "2026-12-22T04:30:00.000Z"],
+    ["issued-old", "2026-12-20T00:00:00.000Z"],
+    ["https://groq.com/older", "2026-11-02T00:00:00.000Z"],
+  ]);
+});
+
+test("records a conflicting list date while retaining the already published date", async () => {
+  const prior = await prepareFeed(config, { source: card("entry", "2026-12-20"), checkLink: reachable });
+  if ("reason" in prior) throw new Error(prior.reason);
+  const result = await prepareFeed(config, {
+    source: card("entry", "2026-12-21"), publishedXml: prior.xml, checkLink: reachable,
+  });
+  if ("reason" in result) throw new Error(result.reason);
+  expect(result.articles[0].date?.toISOString()).toBe("2026-12-20T00:00:00.000Z");
+  expect(result.warnings).toContain(
+    "Publication date changed for https://groq.com/entry; kept 2026-12-20T00:00:00.000Z (list reported 2026-12-21T00:00:00.000Z).",
+  );
+});
+
+test("publishes a month-only detail date as an undated RSS item", async () => {
+  const result = await prepareFeed(config, {
+    source: card("month"), checkLink: reachable, loadDate: async () => ({ dateMonth: "2026-12" }),
+  });
+  if ("reason" in result) throw new Error(result.reason);
+  expect(result.articles[0].dateMonth).toBe("2026-12");
+  expect(result.xml).not.toContain("<pubDate>");
+});
