@@ -55,7 +55,7 @@ The tables show the number of stored entries for generated feeds. The [live dire
 | [文匯香港](https://www.wenweipo.com/hongkong) | [Subscribe](https://raw.githubusercontent.com/leontloveless/ai-rss-feeds/main/feeds/wenweipo-hongkong.xml) | 15 articles |
 | [Devin Blog (formerly Windsurf)](https://devin.ai/blog) | [Subscribe](https://raw.githubusercontent.com/leontloveless/ai-rss-feeds/main/feeds/windsurf.xml) | 50 articles |
 
-### External RSS (11)
+### External RSS (12)
 
 | Source | Feed | Provider |
 |------|------|--------|
@@ -65,6 +65,7 @@ The tables show the number of stored entries for generated feeds. The [live dire
 | [The latest developer news & insights - The GitHub Blog](https://github.blog/news-insights/) | [Subscribe](https://github.blog/news-insights/feed/) | Publisher |
 | [Hugging Face - Blog](https://huggingface.co/blog) | [Subscribe](https://huggingface.co/blog/feed.xml) | Publisher |
 | [HypePaper: newly analyzed papers](https://hypepaper.app/) | [Subscribe](https://hypepaper.app/feed.xml) | Publisher |
+| [IAExpertos - DE](https://iaexpertos.net/de/blog/) | [Subscribe](https://iaexpertos.net/de/rss.xml) | Publisher |
 | [GitHub trending AI repos today — MeetNewAI](https://meetnewai.com/github-ai/today) | [Subscribe](https://meetnewai.com/github-ai/rss.xml) | Publisher |
 | [OffMedian Daily Signal Digest](https://offmedian.com/daily) | [Subscribe](https://offmedian.com/daily/feed.xml) | Publisher |
 | [OpenAI News](https://openai.com/news/) | [Subscribe](https://openai.com/news/rss.xml) | Publisher |
