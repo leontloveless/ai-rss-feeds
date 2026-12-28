@@ -172,8 +172,8 @@ function home(sources: Source[], canonical?: URL): string {
   const featured = ["openai-com", "anthropic", "claude-code-releases", "deepmind-blog", "huggingface-co", "cursor-blog"];
   const rank = (s: Source) => hasFeed(s) && featured.includes(s.slug) ? featured.indexOf(s.slug) : featured.length;
   const ordered = [...sources].sort((a, b) => rank(a) - rank(b) || a.label.localeCompare(b.label, "en"));
-  return page("AI RSS Feeds — RSS directory for AI labs, blogs and GitHub releases",
-    "Find RSS and Atom feeds for OpenAI, Anthropic, Claude Code and other sources. Preview recent posts, copy a feed URL or import a collection with OPML.", "", `
+  return page("AI RSS Feeds — AI News, Tech Blogs & GitHub Releases",
+    "Browse RSS and Atom feeds for AI news, tech blogs, and GitHub releases. Preview updates from OpenAI and Claude Code or import topic collections via OPML.", "", `
   <main class="shell home" id="main">
     <section class="lead" aria-labelledby="hero-title">
       <h1 id="hero-title">Find your next feed<span>.</span></h1>
