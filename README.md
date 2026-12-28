@@ -72,13 +72,14 @@ The tables show the number of stored entries for generated feeds. The [live dire
 | [Roku Engineering Blog](https://engineering.roku.com/) | [Subscribe](https://engineering.roku.com/feed) | Publisher |
 | [Table tennis teaching channel](https://www.youtube.com/@kakaluser) | [Subscribe](https://www.youtube.com/feeds/videos.xml?channel_id=UC9HfQ0MtTxlmPBE0MVEV-yg) | Publisher |
 
-### GitHub Releases (10)
+### GitHub Releases (11)
 
 | Project | Feed | Entries |
 |---------|------|--------|
 | [anthropics/claude-code](https://github.com/anthropics/claude-code) | [Subscribe](https://raw.githubusercontent.com/leontloveless/ai-rss-feeds/main/feeds/claude-code-releases.xml) | 50 releases |
 | [deepseek-ai/deepseek-harness](https://github.com/deepseek-ai/deepseek-harness) | [Subscribe](https://raw.githubusercontent.com/leontloveless/ai-rss-feeds/main/feeds/deepseek-harness-releases.xml) | 50 releases |
 | [grafana/grafana](https://github.com/grafana/grafana) | [Subscribe](https://raw.githubusercontent.com/leontloveless/ai-rss-feeds/main/feeds/grafana-releases.xml) | 50 releases |
+| [healthvietnam/healthvietnam.com](https://github.com/healthvietnam/healthvietnam.com) | [Subscribe](https://raw.githubusercontent.com/leontloveless/ai-rss-feeds/main/feeds/healthvietnam-com-releases.xml) | 1 releases |
 | [NousResearch/hermes-agent](https://github.com/NousResearch/hermes-agent) | [Subscribe](https://raw.githubusercontent.com/leontloveless/ai-rss-feeds/main/feeds/hermes-agent-releases.xml) | 29 releases |
 | [kubernetes/kubernetes](https://github.com/kubernetes/kubernetes) | [Subscribe](https://raw.githubusercontent.com/leontloveless/ai-rss-feeds/main/feeds/kubernetes-releases.xml) | 35 releases |
 | [grafana/mcp-grafana](https://github.com/grafana/mcp-grafana) | [Subscribe](https://raw.githubusercontent.com/leontloveless/ai-rss-feeds/main/feeds/mcp-grafana-releases.xml) | 50 releases |
