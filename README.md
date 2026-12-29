@@ -55,11 +55,12 @@ The tables show the number of stored entries for generated feeds. The [live dire
 | [文匯香港](https://www.wenweipo.com/hongkong) | [Subscribe](https://raw.githubusercontent.com/leontloveless/ai-rss-feeds/main/feeds/wenweipo-hongkong.xml) | 15 articles |
 | [Devin Blog (formerly Windsurf)](https://devin.ai/blog) | [Subscribe](https://raw.githubusercontent.com/leontloveless/ai-rss-feeds/main/feeds/windsurf.xml) | 50 articles |
 
-### External RSS (12)
+### External RSS (13)
 
 | Source | Feed | Provider |
 |------|------|--------|
 | [Abnormal Returns](https://abnormalreturns.com/) | [Subscribe](https://abnormalreturns.com/feed/) | Publisher |
+| [AI Builder News](https://aibuildersguild.com/news/) | [Subscribe](https://aibuildersguild.com/feed.xml) | Publisher |
 | [AnonArk field guides](https://anonark.com/blog/) | [Subscribe](https://anonark.com/feed.xml) | Publisher |
 | [Booking.com Machine Learning and Data Science Blog](https://booking.ai/) | [Subscribe](https://booking.ai/feed) | Publisher |
 | [The latest developer news & insights - The GitHub Blog](https://github.blog/news-insights/) | [Subscribe](https://github.blog/news-insights/feed/) | Publisher |
