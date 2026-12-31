@@ -55,7 +55,7 @@ The tables show the number of stored entries for generated feeds. The [live dire
 | [文匯香港](https://www.wenweipo.com/hongkong) | [Subscribe](https://raw.githubusercontent.com/leontloveless/ai-rss-feeds/main/feeds/wenweipo-hongkong.xml) | 15 articles |
 | [Devin Blog (formerly Windsurf)](https://devin.ai/blog) | [Subscribe](https://raw.githubusercontent.com/leontloveless/ai-rss-feeds/main/feeds/windsurf.xml) | 50 articles |
 
-### External RSS (14)
+### External RSS (15)
 
 | Source | Feed | Provider |
 |------|------|--------|
@@ -72,6 +72,7 @@ The tables show the number of stored entries for generated feeds. The [live dire
 | [OpenAI News](https://openai.com/news/) | [Subscribe](https://openai.com/news/rss.xml) | Publisher |
 | [QuickSummit](https://quicksummit.net/) | [Subscribe](https://quicksummit.net/rss.xml) | Publisher |
 | [Roku Engineering Blog](https://engineering.roku.com/) | [Subscribe](https://engineering.roku.com/feed) | Publisher |
+| [The Making Of, by Voysey](https://voysey.ai/blog) | [Subscribe](https://voysey.ai/blog/feed.xml) | Publisher |
 | [Table tennis teaching channel](https://www.youtube.com/@kakaluser) | [Subscribe](https://www.youtube.com/feeds/videos.xml?channel_id=UC9HfQ0MtTxlmPBE0MVEV-yg) | Publisher |
 
 ### GitHub Releases (11)
