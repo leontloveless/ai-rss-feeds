@@ -14,7 +14,8 @@ permissions:
 
 concurrency:
   group: feed-directory-production
-  cancel-in-progress: false
+  # Preserve each intake’s deployment run so newer pushes cannot replace its pending reply.
+  queue: max
 
 jobs:
   deploy:
@@ -96,3 +97,64 @@ jobs:
         env:
           REVISION: ${{ steps.revision.outputs.sha }}
         run: printf 'Serving [%s](%s) from `%s`.\n' "$SITE_URL" "$SITE_URL" "$REVISION" >> "$GITHUB_STEP_SUMMARY"
+
+  directory-preview:
+    needs: deploy
+    if: >-
+      github.event_name == 'workflow_run' &&
+      github.event.workflow_run.name == 'Add Feed' &&
+      github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.head_repository.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: read
+      contents: read
+      issues: write
+    steps:
+      - name: Find the native reply from this intake
+        id: reply
+        uses: actions/github-script@v8
+        with:
+          script: |
+            const run = context.payload.workflow_run;
+            const name = `directory-preview-${run.run_attempt}`;
+            const artifacts = await github.paginate(github.rest.actions.listWorkflowRunArtifacts, {
+              ...context.repo,
+              run_id: run.id,
+              name,
+            });
+            const artifact = artifacts.find(item => item.name === name && !item.expired);
+            if (artifact) core.setOutput('artifact-id', artifact.id);
+
+      - uses: actions/checkout@v6
+        if: steps.reply.outputs.artifact-id != ''
+        with:
+          persist-credentials: false
+
+      - uses: actions/download-artifact@v8
+        if: steps.reply.outputs.artifact-id != ''
+        with:
+          artifact-ids: ${{ steps.reply.outputs.artifact-id }}
+          github-token: ${{ github.token }}
+          run-id: ${{ github.event.workflow_run.id }}
+          path: ${{ runner.temp }}/directory-preview
+
+      - name: Verify the source page and edit the original reply
+        if: steps.reply.outputs.artifact-id != ''
+        uses: actions/github-script@v8
+        env:
+          SITE_URL: ${{ vars.SITE_URL }}
+        with:
+          script: |
+            const { readFileSync } = require('node:fs');
+            const { join } = require('node:path');
+            const updateDirectoryReply = require('./.github/scripts/update-directory-reply.cjs');
+            const metadataPath = join(process.env.RUNNER_TEMP, 'directory-preview', 'directory-preview.json');
+            await updateDirectoryReply({
+              github,
+              repo: context.repo,
+              runId: context.payload.workflow_run.id,
+              reply: JSON.parse(readFileSync(metadataPath, 'utf8')),
+              siteUrl: process.env.SITE_URL,
+            });
