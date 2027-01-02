@@ -4,6 +4,8 @@
 
 Search the [feed directory](https://rss.funsites.app/#directory) first. If the source is missing, open a [feed request](https://github.com/leontloveless/ai-rss-feeds/issues/new?template=new_feed.yml) with its URL.
 
+When a publisher feed is added automatically, the issue reply includes the original RSS or Atom URL. After the deployment verifies the directory page, the same reply adds a preview link.
+
 ### What We Accept
 
 - Public websites with useful recurring updates, including news, independent writing, and technical blogs.

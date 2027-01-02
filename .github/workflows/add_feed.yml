@@ -136,11 +136,13 @@ jobs:
           bash .github/scripts/publish-feed-pr.sh
 
       - name: Report result
+        id: report
         uses: actions/github-script@v8
         env:
           RESULT: ${{ steps.add-feed.outputs.result }}
           VERIFIED: ${{ steps.verify.outputs.verified }}
           FEED_URL: ${{ steps.verify.outputs.feed_url }}
+          CONFIG_NAME: ${{ steps.add-feed.outputs.config_name }}
           EXISTING_CONFIG: ${{ steps.add-feed.outputs.existing_config_name }}
           PR_URL: ${{ steps.pr.outputs.url }}
           PUBLISHED: ${{ steps.pr.outputs.published }}
@@ -155,12 +157,14 @@ jobs:
 
             let body;
             let closeIssue = false;
+            let previewSlug;
             if (result === 'existing_paused') {
               body = 'This feed is registered, and subscriptions are paused while its source identity is checked.';
             } else if (result === 'existing' && verified) {
               body = `✅ Feed already exists${existingConfig ? ` as \`${existingConfig}\`` : ''}.\n\n📖 Subscribe: \`${feedUrl}\``;
               closeIssue = true;
             } else if (result === 'new_native' && verified && prUrl && published) {
+              previewSlug = process.env.CONFIG_NAME;
               body = `✅ Native RSS/Atom feed discovered, verified, and added automatically.\n\n📖 Subscribe: ${feedUrl}\n\n${prUrl}`;
               closeIssue = true;
             } else if (result === 'new_generated' && verified && prUrl) {
@@ -172,12 +176,26 @@ jobs:
               return;
             }
 
-            await github.rest.issues.createComment({
-              owner: context.repo.owner,
-              repo: context.repo.repo,
+            if (previewSlug) {
+              body += `\n\n<!-- directory-preview:${context.runId}:${previewSlug} -->`;
+            }
+
+            const { data: comment } = await github.rest.issues.createComment({
+              ...context.repo,
               issue_number: context.issue.number,
               body,
             });
+
+            if (previewSlug) {
+              const { writeFileSync } = require('node:fs');
+              const { join } = require('node:path');
+              writeFileSync(join(process.env.RUNNER_TEMP, 'directory-preview.json'), JSON.stringify({
+                issueNumber: context.issue.number,
+                commentId: comment.id,
+                slug: previewSlug,
+              }));
+              core.setOutput('directory-preview', 'true');
+            }
 
             if (closeIssue) {
               await github.rest.issues.update({
@@ -249,3 +267,12 @@ jobs:
             } catch (err) {
               if (err.status !== 404) throw err;
             }
+
+      - name: Save the native reply for deployment
+        if: steps.report.outputs.directory-preview == 'true'
+        uses: actions/upload-artifact@v7
+        with:
+          name: directory-preview-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/directory-preview.json
+          if-no-files-found: error
+          retention-days: 7
